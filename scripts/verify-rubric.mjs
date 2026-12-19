@@ -9,7 +9,9 @@ const expected = readFileSync(hashPath, 'utf8').trim().toLowerCase();
 const actual = createHash('sha256').update(readFileSync(rubricPath)).digest('hex').toLowerCase();
 
 if (actual !== expected) {
-  console.error(\FAIL: docs/RUBRIC.md integrity mismatch!\\n  expected: \\\n  actual:   \\);
+  console.error(
+    `FAIL: docs/RUBRIC.md integrity mismatch!\n  expected: ${expected}\n  actual:   ${actual}`,
+  );
   process.exit(1);
 }
-console.log(\PASS: docs/RUBRIC.md sha256 matches frozen hash (\)\);
+console.log(`PASS: docs/RUBRIC.md sha256 matches frozen hash (${actual})`);
