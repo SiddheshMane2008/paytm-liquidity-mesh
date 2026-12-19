@@ -1,3 +1,6 @@
 'use client'
 
-export { figmaNextImageLoader as default } from '@payloadcms/figma/next-image-loader'
+// Decoupled from @payloadcms/figma; Next.js uses images.unoptimized=true locally.
+export default function imageLoader({ src }: { src: string }): string {
+  return src
+}

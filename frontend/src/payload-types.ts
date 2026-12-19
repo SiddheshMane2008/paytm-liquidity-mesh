@@ -153,15 +153,26 @@ export type LexicalNodes_3DE324E4 =
 export interface Config {
   auth: {
     admins: AdminAuthOperations;
+    users: UserAuthOperations;
   };
   blocks: {};
   collections: {
     admins: Admin;
+    users: User;
     media: Media;
     folders: Folder;
     tags: Tag;
     corridors: Corridor;
-    'demo-ledgers': DemoLedger;
+    'ledger-journals': LedgerJournal;
+    'ledger-entries': LedgerEntry;
+    orders: Order;
+    matches: Match;
+    invoices: Invoice;
+    receipts: Receipt;
+    'fx-shields': FxShield;
+    'fx-snapshots': FxSnapshot;
+    'idempotency-records': IdempotencyRecord;
+    'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -171,11 +182,21 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     admins: AdminsSelect<false> | AdminsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     folders: FoldersSelect<false> | FoldersSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     corridors: CorridorsSelect<false> | CorridorsSelect<true>;
-    'demo-ledgers': DemoLedgersSelect<false> | DemoLedgersSelect<true>;
+    'ledger-journals': LedgerJournalsSelect<false> | LedgerJournalsSelect<true>;
+    'ledger-entries': LedgerEntriesSelect<false> | LedgerEntriesSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    matches: MatchesSelect<false> | MatchesSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
+    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
+    'fx-shields': FxShieldsSelect<false> | FxShieldsSelect<true>;
+    'fx-snapshots': FxSnapshotsSelect<false> | FxSnapshotsSelect<true>;
+    'idempotency-records': IdempotencyRecordsSelect<false> | IdempotencyRecordsSelect<true>;
+    'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -183,7 +204,7 @@ export interface Config {
     'payload-llm-instructions': PayloadLlmInstructionsSelect<false> | PayloadLlmInstructionsSelect<true>;
   };
   db: {
-    defaultIDType: string;
+    defaultIDType: number;
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | 'en' | 'en'[];
   globals: {};
@@ -196,7 +217,7 @@ export interface Config {
     activity: ActivityWidget;
     'upload-dropzone': UploadDropzoneWidget;
   };
-  user: Admin;
+  user: Admin | User;
   jobs: {
     tasks: unknown;
     workflows: unknown;
@@ -220,48 +241,171 @@ export interface AdminAuthOperations {
     password: string;
   };
 }
+export interface UserAuthOperations {
+  forgotPassword: {
+    email: string;
+    password: string;
+  };
+  login: {
+    email: string;
+    password: string;
+  };
+  registerFirstUser: {
+    email: string;
+    password: string;
+  };
+  unlock: {
+    email: string;
+    password: string;
+  };
+}
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "admins".
  */
 export interface Admin {
-  id: string;
-  figmaHandle?: string | null;
-  figmaImageUrl?: string | null;
-  userGroups?: string[] | null;
-  makePermission?: ('view' | 'edit') | null;
-  email?: string | null;
-  createdBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
-  updatedBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
+  id: number;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
   updatedAt: string;
   createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+        refreshCount?: number | null;
+        refreshedAt?: string | null;
+        label?: string | null;
+        type?: string | null;
+        metadata?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+      }[]
+    | null;
+  password?: string | null;
   collection: 'admins';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  role: 'NRI' | 'SMB';
+  displayName: string;
+  homeCorridor: 'AED' | 'SGD' | 'SAR' | 'IDR';
+  isDemo?: boolean | null;
+  isSimulated?: boolean | null;
+  kycStatus?: 'simulated_verified' | null;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+        refreshCount?: number | null;
+        refreshedAt?: string | null;
+        label?: string | null;
+        type?: string | null;
+        metadata?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
-  id: string;
+  id: number;
   alt: string;
-  _h_folders?: (string | null) | Folder;
-  _h_tags?: (string | Tag)[] | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  createdBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
-  updatedBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
+  _h_folders?: (number | null) | Folder;
+  _h_tags?: (number | Tag)[] | null;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -292,17 +436,27 @@ export interface Media {
  * via the `definition` "folders".
  */
 export interface Folder {
-  id: string;
-  _h_folders?: (string | null) | Folder;
+  id: number;
+  _h_folders?: (number | null) | Folder;
   name: string;
-  createdBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
-  updatedBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
   updatedAt: string;
   createdAt: string;
   _h_slugPath?: string | null;
@@ -313,17 +467,27 @@ export interface Folder {
  * via the `definition` "tags".
  */
 export interface Tag {
-  id: string;
-  _h_tags?: (string | null) | Tag;
+  id: number;
+  _h_tags?: (number | null) | Tag;
   name: string;
-  createdBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
-  updatedBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
   updatedAt: string;
   createdAt: string;
   _h_slugPath?: string | null;
@@ -334,42 +498,62 @@ export interface Tag {
  * via the `definition` "corridors".
  */
 export interface Corridor {
-  id: string;
-  currency: string;
+  id: number;
+  currency: 'AED' | 'SGD' | 'SAR' | 'IDR';
   name: string;
   rail: string;
   flag: string;
-  example: string;
-  label: string;
+  phase: string;
   credit?: string | null;
-  phase?: string | null;
-  rate: number;
+  partnerLabel?: string | null;
+  pegType: 'fixed' | 'floating';
+  usdPegRate?: number | null;
+  indicativeInrRateScaled: string;
+  indicativeUnitsPerUsdScaled: string;
   feeBps: number;
   bufferPercent: number;
-  foreignPool: number;
-  indiaPool: number;
-  treasury: number;
-  createdBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
-  updatedBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
+  foreignPoolMinor: number;
+  indiaPoolMinor: number;
+  treasuryMinor: number;
+  exampleForeign: string;
+  label: string;
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
   updatedAt: string;
   createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "demo-ledgers".
+ * via the `definition` "ledger-journals".
  */
-export interface DemoLedger {
-  id: string;
-  workspace: string;
-  revision: string;
-  sequence: number;
-  orders?:
+export interface LedgerJournal {
+  id: number;
+  journalId: string;
+  referenceId: string;
+  userId?: string | null;
+  corridor?: ('AED' | 'SGD' | 'SAR' | 'IDR') | null;
+  type:
+    'seed' | 'reset' | 'topup' | 'withdraw' | 'convert' | 'order' | 'cancel' | 'match' | 'invoice' | 'fee' | 'buffer';
+  idempotencyKey?: string | null;
+  memo?: string | null;
+  metadata?:
     | {
         [k: string]: unknown;
       }
@@ -378,7 +562,200 @@ export interface DemoLedger {
     | number
     | boolean
     | null;
-  matches?:
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ledger-entries".
+ */
+export interface LedgerEntry {
+  id: number;
+  journalId: string;
+  accountCode: string;
+  accountType: 'customer' | 'pool' | 'buffer' | 'revenue' | 'clearing' | 'escrow';
+  userId?: string | null;
+  currency: 'INR' | 'AED' | 'SGD' | 'SAR' | 'IDR';
+  amountMinor: number;
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  orderRef: string;
+  userId: string;
+  corridor: 'AED' | 'SGD' | 'SAR' | 'IDR';
+  side: 'FOREIGN' | 'INR';
+  originalAmountMinor: number;
+  originalInrMinor: number;
+  remainingInrMinor: number;
+  remainingForeignMinor: number;
+  rateScaled: string;
+  feeBps: number;
+  cumulativeFeeInrMinor: number;
+  status: 'open' | 'partial' | 'matched' | 'cancelled';
+  fifoSeq: number;
+  journalId: string;
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matches".
+ */
+export interface Match {
+  id: number;
+  matchRef: string;
+  corridor: 'AED' | 'SGD' | 'SAR' | 'IDR';
+  foreignOrderRef: string;
+  inrOrderRef: string;
+  foreignUserId?: string | null;
+  inrUserId?: string | null;
+  matchedInrMinor: number;
+  foreignMinor: number;
+  feeInrMinor: number;
+  rateScaled: string;
+  timeMs: number;
+  bufferUsedMinor: number;
+  journalId: string;
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices".
+ */
+export interface Invoice {
+  id: number;
+  invoiceRef: string;
+  userId: string;
+  corridor: 'AED' | 'SGD' | 'SAR' | 'IDR';
+  grossInrMinor: number;
+  feeBps: number;
+  feeInrMinor: number;
+  netInrMinor: number;
+  yieldBps: number;
+  tenorDays: number;
+  projectedYieldInrMinor: number;
+  buyerLabel?: string | null;
+  status: 'funded';
+  journalId: string;
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "receipts".
+ */
+export interface Receipt {
+  id: number;
+  receiptRef: string;
+  userId: string;
+  invoiceRef?: string | null;
+  relatedRef: string;
+  kind: 'efira' | 'transfer' | 'invoice' | 'convert' | 'topup' | 'withdraw' | 'cancel';
+  corridor?: ('AED' | 'SGD' | 'SAR' | 'IDR') | null;
+  label: string;
+  payload?:
     | {
         [k: string]: unknown;
       }
@@ -387,7 +764,80 @@ export interface DemoLedger {
     | number
     | boolean
     | null;
-  transactions?:
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fx-shields".
+ */
+export interface FxShield {
+  id: number;
+  quoteRef: string;
+  userId: string;
+  corridor: 'AED' | 'SGD' | 'SAR' | 'IDR';
+  direction: 'FOREIGN_TO_INR' | 'INR_TO_FOREIGN';
+  inputAmountMinor: number;
+  outputAmountMinor: number;
+  midMarketRateScaled: string;
+  appliedRateScaled: string;
+  feeBps: number;
+  feeMinor: number;
+  netMinor: number;
+  source: string;
+  pegType: 'fixed' | 'floating';
+  status: 'active' | 'confirmed' | 'expired';
+  expiresAt: string;
+  confirmedRef?: string | null;
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fx-snapshots".
+ */
+export interface FxSnapshot {
+  id: number;
+  base: string;
+  rates:
     | {
         [k: string]: unknown;
       }
@@ -396,7 +846,45 @@ export interface DemoLedger {
     | number
     | boolean
     | null;
-  invoices?:
+  providerAsOf: string;
+  fetchedAt: string;
+  source: string;
+  isStale: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "idempotency-records".
+ */
+export interface IdempotencyRecord {
+  id: number;
+  compositeKey: string;
+  userId: string;
+  key: string;
+  endpoint: string;
+  requestHash: string;
+  status: 'in_progress' | 'completed';
+  httpStatus?: number | null;
+  responseBody?:
     | {
         [k: string]: unknown;
       }
@@ -405,50 +893,61 @@ export interface DemoLedger {
     | number
     | boolean
     | null;
-  receipts?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  shields?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  balances?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  simulation?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  createdBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
-  updatedBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
+  expiresAt: string;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs".
+ */
+export interface AuditLog {
+  id: number;
+  eventRef: string;
+  actorId: string;
+  actorRole: 'NRI' | 'SMB' | 'guest' | 'admin' | 'system';
+  action: string;
+  outcome: 'ok' | 'denied' | 'error';
+  referenceId?: string | null;
+  payloadHash: string;
+  summary: string;
+  isSimulated: boolean;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
   updatedAt: string;
   createdAt: string;
 }
@@ -457,7 +956,7 @@ export interface DemoLedger {
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string;
+  id: number;
   key: string;
   data:
     | {
@@ -474,37 +973,82 @@ export interface PayloadKv {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string;
+  id: number;
   document?:
     | ({
         relationTo: 'admins';
-        value: string | Admin;
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null)
     | ({
         relationTo: 'media';
-        value: string | Media;
+        value: number | Media;
       } | null)
     | ({
         relationTo: 'folders';
-        value: string | Folder;
+        value: number | Folder;
       } | null)
     | ({
         relationTo: 'tags';
-        value: string | Tag;
+        value: number | Tag;
       } | null)
     | ({
         relationTo: 'corridors';
-        value: string | Corridor;
+        value: number | Corridor;
       } | null)
     | ({
-        relationTo: 'demo-ledgers';
-        value: string | DemoLedger;
+        relationTo: 'ledger-journals';
+        value: number | LedgerJournal;
+      } | null)
+    | ({
+        relationTo: 'ledger-entries';
+        value: number | LedgerEntry;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'matches';
+        value: number | Match;
+      } | null)
+    | ({
+        relationTo: 'invoices';
+        value: number | Invoice;
+      } | null)
+    | ({
+        relationTo: 'receipts';
+        value: number | Receipt;
+      } | null)
+    | ({
+        relationTo: 'fx-shields';
+        value: number | FxShield;
+      } | null)
+    | ({
+        relationTo: 'fx-snapshots';
+        value: number | FxSnapshot;
+      } | null)
+    | ({
+        relationTo: 'idempotency-records';
+        value: number | IdempotencyRecord;
+      } | null)
+    | ({
+        relationTo: 'audit-logs';
+        value: number | AuditLog;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'admins';
-    value: string | Admin;
-  };
+  user:
+    | {
+        relationTo: 'admins';
+        value: number | Admin;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -513,11 +1057,16 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string;
-  user: {
-    relationTo: 'admins';
-    value: string | Admin;
-  };
+  id: number;
+  user:
+    | {
+        relationTo: 'admins';
+        value: number | Admin;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
   key?: string | null;
   value?:
     | {
@@ -536,7 +1085,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string;
+  id: number;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -553,14 +1102,24 @@ export interface PayloadLlmInstruction {
   entityType: 'collection' | 'global';
   additionalInstructions?: LexicalRichText<LexicalNodes_3DE324E4> | null;
   systemInstructions?: LexicalRichText<LexicalNodes_3DE324E4> | null;
-  createdBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
-  updatedBy?: {
-    relationTo: 'admins';
-    value: string | Admin;
-  } | null;
+  createdBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
+  updatedBy?:
+    | ({
+        relationTo: 'admins';
+        value: number | Admin;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null);
   updatedAt: string;
   createdAt: string;
 }
@@ -569,15 +1128,66 @@ export interface PayloadLlmInstruction {
  * via the `definition` "admins_select".
  */
 export interface AdminsSelect<T extends boolean = true> {
-  figmaHandle?: T;
-  figmaImageUrl?: T;
-  userGroups?: T;
-  makePermission?: T;
-  email?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
   createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+        refreshCount?: T;
+        refreshedAt?: T;
+        label?: T;
+        type?: T;
+        metadata?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  role?: T;
+  displayName?: T;
+  homeCorridor?: T;
+  isDemo?: T;
+  isSimulated?: T;
+  kycStatus?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+        refreshCount?: T;
+        refreshedAt?: T;
+        label?: T;
+        type?: T;
+        metadata?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -587,8 +1197,6 @@ export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   _h_folders?: T;
   _h_tags?: T;
-  prefix?: T;
-  _objectKey?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -655,16 +1263,21 @@ export interface CorridorsSelect<T extends boolean = true> {
   name?: T;
   rail?: T;
   flag?: T;
-  example?: T;
-  label?: T;
-  credit?: T;
   phase?: T;
-  rate?: T;
+  credit?: T;
+  partnerLabel?: T;
+  pegType?: T;
+  usdPegRate?: T;
+  indicativeInrRateScaled?: T;
+  indicativeUnitsPerUsdScaled?: T;
   feeBps?: T;
   bufferPercent?: T;
-  foreignPool?: T;
-  indiaPool?: T;
-  treasury?: T;
+  foreignPoolMinor?: T;
+  indiaPoolMinor?: T;
+  treasuryMinor?: T;
+  exampleForeign?: T;
+  label?: T;
+  isSimulated?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -672,20 +1285,208 @@ export interface CorridorsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "demo-ledgers_select".
+ * via the `definition` "ledger-journals_select".
  */
-export interface DemoLedgersSelect<T extends boolean = true> {
-  workspace?: T;
-  revision?: T;
-  sequence?: T;
-  orders?: T;
-  matches?: T;
-  transactions?: T;
-  invoices?: T;
-  receipts?: T;
-  shields?: T;
-  balances?: T;
-  simulation?: T;
+export interface LedgerJournalsSelect<T extends boolean = true> {
+  journalId?: T;
+  referenceId?: T;
+  userId?: T;
+  corridor?: T;
+  type?: T;
+  idempotencyKey?: T;
+  memo?: T;
+  metadata?: T;
+  isSimulated?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ledger-entries_select".
+ */
+export interface LedgerEntriesSelect<T extends boolean = true> {
+  journalId?: T;
+  accountCode?: T;
+  accountType?: T;
+  userId?: T;
+  currency?: T;
+  amountMinor?: T;
+  isSimulated?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  orderRef?: T;
+  userId?: T;
+  corridor?: T;
+  side?: T;
+  originalAmountMinor?: T;
+  originalInrMinor?: T;
+  remainingInrMinor?: T;
+  remainingForeignMinor?: T;
+  rateScaled?: T;
+  feeBps?: T;
+  cumulativeFeeInrMinor?: T;
+  status?: T;
+  fifoSeq?: T;
+  journalId?: T;
+  isSimulated?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matches_select".
+ */
+export interface MatchesSelect<T extends boolean = true> {
+  matchRef?: T;
+  corridor?: T;
+  foreignOrderRef?: T;
+  inrOrderRef?: T;
+  foreignUserId?: T;
+  inrUserId?: T;
+  matchedInrMinor?: T;
+  foreignMinor?: T;
+  feeInrMinor?: T;
+  rateScaled?: T;
+  timeMs?: T;
+  bufferUsedMinor?: T;
+  journalId?: T;
+  isSimulated?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices_select".
+ */
+export interface InvoicesSelect<T extends boolean = true> {
+  invoiceRef?: T;
+  userId?: T;
+  corridor?: T;
+  grossInrMinor?: T;
+  feeBps?: T;
+  feeInrMinor?: T;
+  netInrMinor?: T;
+  yieldBps?: T;
+  tenorDays?: T;
+  projectedYieldInrMinor?: T;
+  buyerLabel?: T;
+  status?: T;
+  journalId?: T;
+  isSimulated?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "receipts_select".
+ */
+export interface ReceiptsSelect<T extends boolean = true> {
+  receiptRef?: T;
+  userId?: T;
+  invoiceRef?: T;
+  relatedRef?: T;
+  kind?: T;
+  corridor?: T;
+  label?: T;
+  payload?: T;
+  isSimulated?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fx-shields_select".
+ */
+export interface FxShieldsSelect<T extends boolean = true> {
+  quoteRef?: T;
+  userId?: T;
+  corridor?: T;
+  direction?: T;
+  inputAmountMinor?: T;
+  outputAmountMinor?: T;
+  midMarketRateScaled?: T;
+  appliedRateScaled?: T;
+  feeBps?: T;
+  feeMinor?: T;
+  netMinor?: T;
+  source?: T;
+  pegType?: T;
+  status?: T;
+  expiresAt?: T;
+  confirmedRef?: T;
+  isSimulated?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fx-snapshots_select".
+ */
+export interface FxSnapshotsSelect<T extends boolean = true> {
+  base?: T;
+  rates?: T;
+  providerAsOf?: T;
+  fetchedAt?: T;
+  source?: T;
+  isStale?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "idempotency-records_select".
+ */
+export interface IdempotencyRecordsSelect<T extends boolean = true> {
+  compositeKey?: T;
+  userId?: T;
+  key?: T;
+  endpoint?: T;
+  requestHash?: T;
+  status?: T;
+  httpStatus?: T;
+  responseBody?: T;
+  expiresAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs_select".
+ */
+export interface AuditLogsSelect<T extends boolean = true> {
+  eventRef?: T;
+  actorId?: T;
+  actorRole?: T;
+  action?: T;
+  outcome?: T;
+  referenceId?: T;
+  payloadHash?: T;
+  summary?: T;
+  isSimulated?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;
@@ -774,7 +1575,23 @@ export interface CollectionsWidget {
 export interface CollectionQueryWidget {
   data?: {
     title?: string | null;
-    relatedCollection: 'admins' | 'media' | 'folders' | 'tags' | 'corridors' | 'demo-ledgers';
+    relatedCollection:
+      | 'admins'
+      | 'users'
+      | 'media'
+      | 'folders'
+      | 'tags'
+      | 'corridors'
+      | 'ledger-journals'
+      | 'ledger-entries'
+      | 'orders'
+      | 'matches'
+      | 'invoices'
+      | 'receipts'
+      | 'fx-shields'
+      | 'fx-snapshots'
+      | 'idempotency-records'
+      | 'audit-logs';
     where?:
       | {
           [k: string]: unknown;
@@ -796,7 +1613,26 @@ export interface CollectionQueryWidget {
  */
 export interface ActivityWidget {
   data?: {
-    excludedCollections?: ('admins' | 'media' | 'folders' | 'tags' | 'corridors' | 'demo-ledgers')[] | null;
+    excludedCollections?:
+      | (
+          | 'admins'
+          | 'users'
+          | 'media'
+          | 'folders'
+          | 'tags'
+          | 'corridors'
+          | 'ledger-journals'
+          | 'ledger-entries'
+          | 'orders'
+          | 'matches'
+          | 'invoices'
+          | 'receipts'
+          | 'fx-shields'
+          | 'fx-snapshots'
+          | 'idempotency-records'
+          | 'audit-logs'
+        )[]
+      | null;
   };
   width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }

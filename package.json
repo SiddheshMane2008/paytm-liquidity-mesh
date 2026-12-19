@@ -1,0 +1,15 @@
+{
+  "name": "paytm-liquidity-mesh",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "install:all": "npm --prefix frontend install --no-audit --no-fund",
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix frontend run start",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "seed": "npm --prefix frontend run seed",
+    "reconcile": "npm --prefix frontend run reconcile",
+    "test:p2": "npm --prefix frontend run test:p2"
+  }
+}

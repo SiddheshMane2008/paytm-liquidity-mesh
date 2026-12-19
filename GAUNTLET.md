@@ -40,11 +40,11 @@
 | `L-10` | P2 | R1 | Shield quote (`convertMinor`) vs convert settle (`convertByRateScaled`) 1-minor-unit drift on large amounts | `frontend/tests/p2.test.ts` (large `AED`/`SGD`/`IDR` shield settles exact quoted `outputAmountMinor`) | CLOSED |
 | `L-11` | P2 | R1 | `reconcileAll` ignores non-INR `fee:mesh:<CUR>` & runs outside single snapshot; `postJournal` skips `line.userId` check for `customer` lines | `frontend/tests/p2.test.ts` (verify non-INR fees included & missing customer `userId` rejected) | CLOSED |
 | `L-12` | P2 | R1 | Payload `/api/[...slug]` & `/graphql` emit non-uniform `{ errors: [...] }` format instead of standard error envelope (or admin-only gate) | `frontend/tests/p2.test.ts` (verify unauthenticated user-facing routes use uniform error envelope) | CLOSED |
-| `L-13` | P2 | R2 | Unauthenticated `POST /api/admins/first-register` creates full-access admin JWT on freshly seeded DB (zero admins seeded) | `frontend/tests/p2.test.ts` (`POST /api/admins/first-register` returns `403`/`404` uniform `{ error }`) | OPEN |
-| `L-14` | P2 | R2 | Cross-user `403` denied audit rows silently rolled back inside tx in `orders/[ref]/cancel` & `receipts/efira` (and missing in `wallet/convert` cross-user `quoteRef`) | `frontend/tests/p2.test.ts` (denied audit rows persist in `GET /api/v1/audit` after `403`) | OPEN |
-| `L-15` | P2 | R2 | 64 KB body cap checks UTF-16 `rawText.length` instead of UTF-8 `Buffer.byteLength(rawText, 'utf8')` | `frontend/tests/p2.test.ts` (25k × `'₹'` 75 KB payload -> `400 payload_too_large`) | OPEN |
-| `L-16` | P2 | R2 | `POST /api/v1/shields` allows `grossOutputMinor === 0` (`1` sen `IDR->INR`) instead of `400 amount_too_small` | `frontend/tests/p2.test.ts` (`IDR` `1` sen shield -> `400 amount_too_small`) | OPEN |
-| `L-17` | P2 | R2 | Empty/whitespace explicit `Idempotency-Key` header silently ignored instead of `400 invalid_idempotency_key` | `frontend/tests/p2.test.ts` (`Idempotency-Key: "   "` -> `400 invalid_idempotency_key`) | OPEN |
+| `L-13` | P2 | R2 | Unauthenticated `POST /api/admins/first-register` creates full-access admin JWT on freshly seeded DB (zero admins seeded) | `frontend/tests/p2.test.ts` (`POST /api/admins/first-register` returns `403`/`404` uniform `{ error }`) | CLOSED |
+| `L-14` | P2 | R2 | Cross-user `403` denied audit rows silently rolled back inside tx in `orders/[ref]/cancel` & `receipts/efira` (and missing in `wallet/convert` cross-user `quoteRef`) | `frontend/tests/p2.test.ts` (denied audit rows persist in `GET /api/v1/audit` after `403`) | CLOSED |
+| `L-15` | P2 | R2 | 64 KB body cap checks UTF-16 `rawText.length` instead of UTF-8 `Buffer.byteLength(rawText, 'utf8')` | `frontend/tests/p2.test.ts` (25k × `'₹'` 75 KB payload -> `400 payload_too_large`) | CLOSED |
+| `L-16` | P2 | R2 | `POST /api/v1/shields` allows `grossOutputMinor === 0` (`1` sen `IDR->INR`) instead of `400 amount_too_small` | `frontend/tests/p2.test.ts` (`IDR` `1` sen shield -> `400 amount_too_small`) | CLOSED |
+| `L-17` | P2 | R2 | Empty/whitespace explicit `Idempotency-Key` header silently ignored instead of `400 invalid_idempotency_key` | `frontend/tests/p2.test.ts` (`Idempotency-Key: "   "` -> `400 invalid_idempotency_key`) | CLOSED |
 
 ## Round Scores & Gate Log
 
@@ -54,6 +54,7 @@
 | P1 | R1 | `verify-rubric.mjs` PASS; 0 changes under `frontend/`; 42 cited paths verified | P1-1:4, P1-2:5, P1-3:4, P1-4:4, P1-5:4, P1-6:4 | `P1: PASS` | 52 flaws (10C/14H/21M/7L); Tag: `before-p2` |
 | P2 | R1 | `verify-rubric`, `typecheck`, `reconcile`, `checks/ledger`, `checks/wallet`, `test:p2` PASS | `vs-ref` (`pro`): P2-1:3, P2-2:2, P2-3:4, P2-4:4, P2-5:3, P2-6:3, P2-7:3, P2-8:4 | `P2_VS_REF: REVISE` (`BELOW_BAR`) | 12 defects logged to Ledger (`L-01`..`L-12`); returning to P2 Builder for R2 |
 | P2 | R2 | ALL verify gates + `test:p2` PASS | `vs-ref` (`pro`): **PASS** (4,4,4,5,4,4,4,4); `correctness`: **REVISE** (`P2-8:3`, 2 rolled-back audit rows); `attacker`: **DEFECTS_FOUND** (`first-register` HIGH + 3 LOW) | `P2: REVISE` -> Round 3 | `L-01`..`L-12` CLOSED; `L-13`..`L-17` logged for final P2 R3 |
+| P2 | R3 | ALL verify gates + `test:p2` PASS | Final Critic (`pro`): `4,4,5,5,4,4,4,4`, `TIES_OR_BEATS` | **`P2: PASS`** | `L-13`..`L-17` CLOSED; Pilot passed! Tag: `before-p3` |
 
 ## Key Decisions Index
 

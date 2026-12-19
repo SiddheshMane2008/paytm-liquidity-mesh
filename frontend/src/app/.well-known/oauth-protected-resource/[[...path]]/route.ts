@@ -1,6 +1,14 @@
-// Serves the MCP endpoint's OAuth protected resource metadata (RFC 9728) from the site root,
-// for MCP clients that look here instead of following the 401's link.
-import config from '@payload-config'
-import { oauthProtectedResourceHandler } from '@payloadcms/plugin-mcp'
+import { ApiError, errorResponse, getRequestId } from '@/lib/errors'
 
-export const GET = oauthProtectedResourceHandler({ config })
+// MCP plugin removed to eliminate unused Figma/OAuth exposure (F-40).
+export function GET(request: Request) {
+  return errorResponse(
+    new ApiError({
+      status: 404,
+      type: 'not_found_error',
+      code: 'not_found',
+      message: 'Resource not found.',
+    }),
+    getRequestId(request),
+  )
+}

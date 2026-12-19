@@ -1,17 +1,23 @@
-import { redirect } from 'next/navigation'
+import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { clearAuthCookie, revokeCurrentSession } from '@/lib/auth'
+import { getPayloadReady } from '@/lib/domain-service'
+import { resolveSafeLogoutRedirect } from '@/lib/security'
 
-// Payload's default /admin/logout lands on /admin/login, which the Make
-// preview iframe auto-login re-authenticates. Route through our logout
-// endpoint (clears the session) and land on the site index instead.
-export function GET(request: NextRequest) {
-  // Next standalone constructs nextUrl from its internal listener. Gatekeeper
-  // rewrites Host to the viewer hostname before invoking the Lambda.
-  const host = request.headers.get('host')
-  const viewerOrigin = host ? `${request.nextUrl.protocol}//${host}` : undefined
-  const origin = process.env.FIGMA_PUBLIC_URL || viewerOrigin
-  const logoutRedirect = new URL('/', origin).toString()
-
-  // Logout is a collection endpoint, so its path uses the Admins collection slug.
-  redirect(`/api/admins/sso/logout?redirect=${encodeURIComponent(logoutRedirect)}`)
+/**
+ * Safe admin logout endpoint (fixes F-17 Host-header injection & L-01 DB session revocation).
+ * Revokes the admin session row server-side, clears the cookie with matching Secure flag,
+ * and redirects strictly to the allowlisted local/configured origin.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const payload = await getPayloadReady()
+    await revokeCurrentSession(request, payload)
+  } catch {
+    // Still clear cookie and redirect safely even if session was already expired/invalid.
+  }
+  const destination = resolveSafeLogoutRedirect(request)
+  const response = NextResponse.redirect(destination, { status: 302 })
+  clearAuthCookie(response, request)
+  return response
 }

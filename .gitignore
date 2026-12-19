@@ -8,6 +8,9 @@
 *.sqlite-wal
 .env
 .env.local
+data/
+frontend/data/
+.dev-secret
 coverage/
 test-results/
 playwright-report/

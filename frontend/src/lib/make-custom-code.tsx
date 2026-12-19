@@ -1,57 +1,39 @@
-import React from "react"
+import React from 'react'
 import parse, {
   attributesToProps,
   Element,
   type HTMLReactParserOptions,
-} from "html-react-parser"
-import Script, { type ScriptProps } from "next/script"
+} from 'html-react-parser'
 
 const supportedHeadElements = new Set([
-  "base",
-  "link",
-  "meta",
-  "noscript",
-  "style",
-  "title",
+  'base',
+  'link',
+  'meta',
+  'noscript',
+  'style',
+  'title',
 ])
 
-type HeadSlot = "head-start" | "head-end"
+const allowedBodyElements = new Set(['div', 'span', 'p', 'a', 'strong', 'em', 'br'])
+
+type HeadSlot = 'head-start' | 'head-end'
 
 export function renderHeadCustomCode(
   html: string | undefined,
-  slot: HeadSlot,
+  _slot: HeadSlot,
 ): React.ReactNode {
   if (!html) return null
 
-  let scriptIndex = 0
   const options: HTMLReactParserOptions = {
     replace(domNode) {
-      if (domNode instanceof Element && domNode.name === "script") {
-        const props = attributesToProps(domNode.attribs) as ScriptProps
-        const id = props.id || `figma-custom-code-${slot}-${scriptIndex}`
-        scriptIndex += 1
-        const contents = domNode.children
-          .map((child) => (child.type === "text" ? child.data : ""))
-          .join("")
-        const scriptContents = contents.trim() ? contents : undefined
-
-        return (
-          <Script {...props} id={id} strategy="afterInteractive">
-            {scriptContents}
-          </Script>
-        )
+      // Never inject arbitrary <script> tags from custom code blobs (F-40 XSS hardening).
+      if (domNode instanceof Element && domNode.name === 'script') {
+        return <React.Fragment />
       }
-
-      if (domNode.parent && domNode.parent.type !== "root") return
-      if (
-        domNode instanceof Element &&
-        supportedHeadElements.has(domNode.name)
-      ) {
+      if (domNode.parent && domNode.parent.type !== 'root') return
+      if (domNode instanceof Element && supportedHeadElements.has(domNode.name)) {
         return
       }
-
-      // Head custom code can contain whitespace, comments, or body-only HTML.
-      // Only elements React and HTML support in <head> are rendered here.
       return <React.Fragment />
     },
   }
@@ -59,15 +41,41 @@ export function renderHeadCustomCode(
   return parse(html, options)
 }
 
+/**
+ * Strict safe renderer replacing raw `dangerouslySetInnerHTML` sink (F-40).
+ * Only benign formatting tags are permitted; all scripts and inline event handlers are stripped.
+ */
 export function BodyCustomCode({ html }: { html: string | undefined }) {
   if (!html) return null
-  const contents = { __html: html }
 
-  return (
-    <div
-      className="figma-custom-code-fragment"
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={contents}
-    />
-  )
+  const options: HTMLReactParserOptions = {
+    replace(domNode) {
+      if (domNode instanceof Element) {
+        if (!allowedBodyElements.has(domNode.name)) {
+          return <React.Fragment />
+        }
+        const safeProps: Record<string, unknown> = {}
+        const rawProps = attributesToProps(domNode.attribs)
+        for (const [key, value] of Object.entries(rawProps)) {
+          if (key.toLowerCase().startsWith('on')) continue
+          if (key === 'dangerouslySetInnerHTML') continue
+          if (key === 'href' && typeof value === 'string') {
+            if (!/^(https?:|\/|#)/i.test(value.trim())) continue
+          }
+          safeProps[key] = value
+        }
+        // Strip disallowed attributes by rebuilding the element with safe props.
+        return React.createElement(
+          domNode.name,
+          safeProps,
+          domNode.children
+            .map((child) => (child.type === 'text' ? child.data : ''))
+            .join(''),
+        )
+      }
+      return undefined
+    },
+  }
+
+  return <div className="custom-code-fragment">{parse(html, options)}</div>
 }
