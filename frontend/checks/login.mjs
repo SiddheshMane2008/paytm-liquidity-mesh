@@ -1,0 +1,37 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
+try {
+  const p = await b.newPage({ viewport: { width: 1366, height: 768 } })
+  p.setDefaultTimeout(6000)
+  const click = (s) => p.locator(s).click(),
+    btn = (name) => p.getByRole('button', { name, exact: true }).click()
+  await p.goto(process.env.MESH_URL || 'http://localhost:3000/')
+  await click('.profileLink')
+  await btn('Forgot password?')
+  await p.fill('[type=email]', 'test@example.com')
+  await btn('Simulate reset')
+  await btn('Log in')
+  await btn('Sign up')
+  await p.fill('[placeholder=Alex]', 'Alex')
+  await p.fill('[type=password]', 'Sample123')
+  await btn('Show password')
+  await btn('Hide password')
+  await btn('Continue to checks')
+  await btn('Confirm and continue')
+  await btn('Confirm and continue')
+  await btn('Finish sign up')
+  await p.waitForSelector('.avatar')
+  await p.reload()
+  await click('.avatar')
+  await btn('Log out')
+  await click('.profileLink')
+  await btn('Demo business owner')
+  await p.waitForURL('**/#business')
+  await click('.avatar')
+  await btn('Log out')
+  assert.equal(await p.evaluate(() => JSON.stringify(sessionStorage).includes('Sample123')), false)
+  console.log('signup, simulated reset, KYC, role, refresh, logout, password discard pass')
+} finally {
+  await b.close()
+}

@@ -1,0 +1,345 @@
+.mesh:has(.welcome) {
+  background: linear-gradient(180deg, #e1f3ff, #f2faff 51%, #eaf5ff);
+  overflow-x: clip;
+}
+.homeLink,
+.backLink,
+.countryPair,
+.primaryLink,
+.tourActions,
+.tourTop,
+.quoteLine {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.homeLink,
+.backLink {
+  font-size: 14px;
+  font-weight: 600;
+  color: #36587d;
+  width: fit-content;
+}
+.homeLink:hover,
+.backLink:hover {
+  color: #007ab8;
+}
+.mesh a:focus-visible {
+  outline: 3px solid #008ecf;
+  outline-offset: 5px;
+  border-radius: 10px;
+}
+.welcomeHero {
+  position: relative;
+  text-align: center;
+  padding: clamp(38px, 6.4vh, 85px) 0 clamp(35px, 5.4vh, 62px);
+  isolation: isolate;
+}
+.shore {
+  pointer-events: none;
+  max-height: 100%;
+  position: absolute;
+  bottom: -10px;
+  width: auto;
+  height: min(20vw, 100%);
+  z-index: -1;
+  opacity: 0.72;
+  mask-image: linear-gradient(to right, #000, transparent 99%);
+}
+.west {
+  left: 0;
+}
+.east {
+  right: 0;
+  mask-image: linear-gradient(to left, #000, transparent 99%);
+}
+.countryPair {
+  justify-content: center;
+  font: 650 15px 'Inter Variable';
+  letter-spacing: 0.15px;
+  color: #284f79;
+}
+.countryPair svg {
+  color: #038bc2;
+  margin: 0 6px;
+}
+.countryPair .flag {
+  width: 25px;
+  height: 25px;
+}
+.welcomeHero h1 {
+  font-size: clamp(38px, 3.5vw, 58px);
+  letter-spacing: -0.045em;
+  margin: clamp(16px, 2.3vh, 27px) auto 12px;
+}
+.welcomeHero p,
+.choice p,
+.quoteCard p {
+  color: #516888;
+  font: 400 clamp(16px, 1.22vw, 19px)/1.55 'Inter Variable';
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(22px, 2vw, 34px);
+  width: min(85%, 1260px);
+}
+.choiceSlot {
+  position: relative;
+}
+.choice {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 24px;
+  padding: clamp(24px, 3.6vh, 44px) clamp(23px, 2.2vw, 39px) clamp(28px, 4.1vh, 48px);
+  box-shadow:
+    0 8px 24px #1d649011,
+    0 2px 6px #1d649008;
+  transition: 0.22s ease;
+  position: relative;
+  isolation: isolate;
+}
+.choiceArt {
+  height: clamp(135px, 19vh, 203px);
+  max-width: 100%;
+  margin-bottom: clamp(14px, 2.35vh, 28px);
+  transition: transform 0.25s;
+}
+.welcome:has(.tour) .welcomeHero > :not(svg) {
+  visibility: hidden;
+}
+.choice h2 {
+  font-size: clamp(21px, 1.72vw, 26px);
+  letter-spacing: -0.8px;
+  line-height: 1.25;
+}
+.choice p {
+  font-size: clamp(15px, 1.14vw, 17px);
+  max-width: 34ch;
+  flex: 1;
+  margin: 12px auto clamp(24px, 4.2vh, 46px);
+  text-wrap: balance;
+}
+.primaryLink {
+  justify-content: center;
+  gap: 13px;
+  width: 100%;
+  height: clamp(48px, 6.1vh, 60px);
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 650;
+  background: #007ec3;
+  color: white;
+  transition: background 0.2s;
+}
+.choice2 {
+  color: #fff;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at top, #104488, transparent 70%),
+    linear-gradient(140deg, #052f68, #031d47);
+  border-color: #123e73;
+}
+.choice2:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#7ec9ff50 0.9px, transparent 1px) 0 0/16px 16px;
+  mask-image: linear-gradient(#000, transparent 65%);
+}
+.choice2 p {
+  color: #d3e8ff;
+}
+.choice2 .primaryLink {
+  background: #16cdfb;
+  color: #042858;
+}
+.choice:hover,
+.current .choice {
+  border-color: #00baf2;
+  box-shadow: 0 12px 36px #06508924;
+  transform: translateY(-4px);
+}
+.choice:hover .choiceArt {
+  transform: translateY(-3px);
+}
+.choice:hover .primaryLink,
+.quoteCard .primaryLink:hover {
+  background: #0064a5;
+}
+.choice2:hover .primaryLink {
+  background: #69e0ff;
+}
+.mesh .quickTour {
+  margin: clamp(16px, calc(12vh - 76px), 58px) auto 0;
+  color: #006fa8;
+  font-size: 15px;
+  padding: 8px;
+  gap: 9px;
+}
+.mesh .quickTour:hover {
+  text-decoration: underline;
+}
+.current .choice {
+  outline: 3px solid #00baf2;
+  outline-offset: 3px;
+}
+.tour {
+  position: absolute;
+  bottom: calc(100% + 19px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 6px 40px #06367533;
+  padding: 18px 21px;
+  width: min(100%, 365px);
+  border: 1px solid #a3d9f4;
+  z-index: 2;
+}
+.tour:after {
+  content: '';
+  width: 15px;
+  height: 15px;
+  background: white;
+  position: absolute;
+  bottom: -8px;
+  left: 48%;
+  transform: rotate(45deg);
+  border: solid #a3d9f4;
+  border-width: 0 1px 1px 0;
+}
+.tourTop,
+.tourActions,
+.quoteLine {
+  justify-content: space-between;
+}
+.tourTop {
+  font: 600 13px monospace;
+  color: #0075ac;
+  margin-bottom: 9px;
+}
+.tour strong {
+  font-size: 17px;
+}
+.tour p {
+  font-size: 14px;
+  margin: 4px 0 14px;
+  color: #466182;
+}
+.mesh .next {
+  background: #0079bd;
+  color: white;
+  padding: 7px 14px;
+  border-radius: 8px;
+}
+.mesh .next:hover {
+  background: #00568c;
+  color: white;
+}
+.startScreen {
+  padding-top: 24px;
+}
+.quoteCard {
+  width: min(100%, 510px);
+  margin: 0 auto;
+  text-align: center;
+  padding: 24px 36px;
+}
+.quoteCard h1 {
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+.quoteCard .choiceArt {
+  height: 108px;
+  margin: 0 auto 12px;
+}
+.quoteCard p {
+  font-size: 15px;
+}
+.quoteCard label {
+  text-align: left;
+  margin-top: 21px;
+}
+.quoteLine {
+  margin-top: 16px;
+  color: #435d7e;
+  flex-wrap: wrap;
+}
+.quoteLine b {
+  color: var(--navy);
+}
+.total {
+  border-top: 1px solid #c9d9e9;
+  padding-top: 14px;
+  font-weight: 600;
+}
+.total b {
+  font-size: 22px;
+  color: #006e9c;
+}
+.quoteCard .disclosure {
+  font-size: 13px;
+  margin: 19px 0;
+}
+@media (max-width: 1100px) {
+  .options {
+    width: 95%;
+    gap: 15px;
+  }
+  .choice {
+    padding-inline: 16px;
+  }
+  .choice h2 {
+    font-size: 19px;
+  }
+  .welcomeHero h1 {
+    font-size: 35px;
+  }
+  .shore {
+    opacity: 0.42;
+  }
+  .welcomeHero {
+    padding-top: 55px;
+  }
+}
+@media (max-width: 820px) {
+  .options {
+    grid-template-columns: 1fr;
+    max-width: 450px;
+  }
+  .welcomeHero {
+    padding-inline: 15px;
+  }
+  .choice {
+    padding: 20px;
+  }
+  .choiceArt {
+    height: 120px;
+  }
+  .quickTour {
+    position: relative;
+  }
+  .tour {
+    bottom: auto;
+    top: 20px;
+  }
+  .tour:after {
+    display: none;
+  }
+  .homeLink {
+    font-size: 0;
+    gap: 0;
+  }
+  .welcomeHero h1 {
+    font-size: 30px;
+  }
+  .welcomeHero p {
+    font-size: 15px;
+  }
+}

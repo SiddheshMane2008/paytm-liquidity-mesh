@@ -1,0 +1,10 @@
+{
+  "description": "Helps NRIs and Indian businesses move money across the UAE–India corridor, compare costs, net local payments, and access export invoice funding.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

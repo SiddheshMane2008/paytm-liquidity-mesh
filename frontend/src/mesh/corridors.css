@@ -1,0 +1,182 @@
+.corridorControls {
+  position: absolute;
+  top: 0;
+  left: 48%;
+  transform: translateX(-50%);
+  height: clamp(66px, 8.4vh, 86px);
+  display: flex;
+  align-items: center;
+  z-index: 10;
+  gap: 16px;
+  white-space: nowrap;
+}
+.corridorControls label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.routePicker {
+  position: relative;
+  background: #f3faff;
+  color: #0a3865;
+  border: 1px solid #c7dfef;
+  border-radius: 10px;
+}
+.mesh .routePicker {
+  width: 256px;
+  height: 42px;
+  padding: 0 12px;
+  justify-content: flex-start;
+  font-size: 13px;
+}
+.routePicker svg {
+  margin-left: auto;
+}
+.picker {
+  position: relative;
+}
+.picker [role='option'] {
+  width: 100%;
+  border-radius: 10px;
+  padding: 11px 12px;
+  gap: 13px;
+  transition: none;
+}
+.picker .highlight,
+.picker [role='option']:hover {
+  background: #e9f7ff;
+  color: #00639b;
+}
+.mesh .clearDemo {
+  font-size: 13px;
+  color: #405c80;
+  gap: 5px;
+}
+.motionControl input {
+  appearance: none;
+  background: #859ab2;
+  cursor: pointer;
+  border-radius: 20px;
+  width: 32px;
+  height: 18px;
+  padding: 3px;
+}
+.motionControl input:checked {
+  background: #007ebe;
+}
+.motionControl input:before {
+  display: block;
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+}
+.motionControl input:checked:before {
+  margin-left: 14px;
+}
+.id,
+.sg {
+  background: linear-gradient(#e31b39 50%, white 50%);
+}
+.sg:before {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+  margin: 3px 0 0 7px;
+  box-shadow: -2px 0 white;
+}
+.sa {
+  background: #008352;
+  display: grid;
+  place-items: center;
+}
+.sa:after {
+  content: 'SA';
+  font: bold 10px monospace;
+  color: white;
+}
+.mesh:not([data-market='uae']) .west > g > g:nth-child(3),
+.mesh:not([data-market='uae']) .city > g[stroke]:not(.routes) > path {
+  display: none;
+}
+.mesh[data-reduced='true'] *,
+.mesh[data-reduced='true'] *:before,
+.mesh[data-reduced='true'] *:after {
+  transition: none !important;
+  animation: none !important;
+}
+.mesh[data-reduced='true'] :is(.choice, .choiceArt) {
+  transform: none !important;
+}
+.mesh :is(button, a, select):active {
+  filter: brightness(0.83);
+  transition: none;
+}
+.mesh .caption {
+  min-height: 39px;
+  font-variant-numeric: tabular-nums;
+}
+.mesh .badge {
+  width: 200px;
+  justify-content: center;
+}
+.mesh .field {
+  position: relative;
+}
+.mesh .field small {
+  position: absolute;
+  top: 23px;
+  right: 8px;
+  font-size: 11px;
+  background: white;
+  padding: 0 4px;
+}
+.mesh .stats strong,
+.mesh .pool div {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1160px) {
+  .corridorControls {
+    position: static;
+    transform: none;
+    justify-content: center;
+  }
+  .mesh header {
+    margin-bottom: 64px;
+  }
+  .mesh .corridorControls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 66px;
+  }
+}
+
+.mesh .badge {
+  justify-content: flex-start;
+  padding-left: 16px;
+  min-height: 30px;
+}
+.mesh .badge i {
+  margin: 0 4.5px;
+}
+.mesh .run {
+  position: relative;
+}
+.mesh .run svg {
+  position: absolute;
+  right: 22px;
+}
+.mesh .run span {
+  width: 180px;
+  text-align: center;
+}
+.mesh .run:disabled {
+  transition: none;
+}
