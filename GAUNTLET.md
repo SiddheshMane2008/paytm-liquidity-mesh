@@ -1,4 +1,4 @@
-﻿# Paytm Liquidity Mesh — GAUNTLET Orchestrator Log
+# Paytm Liquidity Mesh — GAUNTLET Orchestrator Log
 
 > **Orchestrator Role:** Coordination only (never builds or judges).
 > **Workspace:** `C:\Users\siddhesh\.gemini\antigravity\scratch\paytm-hackathon\`
@@ -35,6 +35,7 @@
 | Part | Round | Verify Checks | Critic Panel Scores | Verdict / Gate | Commit / Notes |
 | --- | --- | --- | --- | --- | --- |
 | Phase 0 | Cal 1-2 | `verify-rubric.mjs` PASS | Cal2: Wise & Stripe 4-5 | FROZEN (`PASS`) | Tag: `before-p1` |
+| P1 | R1 | `verify-rubric.mjs` PASS; 0 changes under `frontend/`; 42 cited paths verified | P1-1:4, P1-2:5, P1-3:4, P1-4:4, P1-5:4, P1-6:4 | `P1: PASS` | 52 flaws (10C/14H/21M/7L); Tag: `before-p2` |
 
 ## Key Decisions Index
 
