@@ -28,7 +28,18 @@
 
 | Ledger ID | Part | Round | Defect Summary | Permanent Test File / Check | Status |
 | --- | --- | --- | --- | --- | --- |
-| *(none yet)* | — | — | — | — | — |
+| `L-01` | P2 | R1 | Fake logout: DB session in `users_sessions` not revoked server-side (`auth/logout` & `admin/logout`) | `frontend/tests/p2.test.ts` (pre-logout token replay -> `401`) | OPEN |
+| `L-02` | P2 | R1 | `demo/reset` missing `user.isDemo` guard (free ₹5L mint) & cancels seeded AED orders without restoring them | `frontend/tests/p2.test.ts` (non-demo reset -> `403`; demo reset restores seeded orders) | OPEN |
+| `L-03` | P2 | R1 | `POST /api/v1/orders/match` stamps caller `userId` on system match journal, leaking counterparty refs/amounts in caller's `/transactions` | `frontend/tests/p2.test.ts` (unrelated caller tx list excludes counterparty refs) | OPEN |
+| `L-04` | P2 | R1 | Treasury buffer decremented only in JS memory in `orders/match`, never depleted/reserved in ledger across sequential matches | `frontend/tests/p2.test.ts` (sequential match cannot exceed DB buffer) | OPEN |
+| `L-05` | P2 | R1 | Auth rate limiter trusts client-spoofable `X-Forwarded-For` / `X-Real-IP` unconditionally (`rate-limit.ts`) | `frontend/tests/p2.test.ts` (rotating spoofed `X-Forwarded-For` still triggers `429`) | OPEN |
+| `L-06` | P2 | R1 | Idempotency unique collision throws `500` instead of `409`, 24h stuck `in_progress` lock, `undefined` reclaim fields, missing same-key concurrency test | `frontend/tests/p2.test.ts` (parallel same-key collision -> `409` or replay, `0` x `500`) | OPEN |
+| `L-07` | P2 | R1 | `wallet/convert` updates `fx-shields` to `expired` inside rolled-back `410` tx & uses `<` instead of `<=` | `frontend/tests/p2.test.ts` (expired shield persists `status: 'expired'` after `410`) | OPEN |
+| `L-08` | P2 | R1 | UTF-8 mojibake (`â€”`, `â‚¹`) in `receipts/efira/route.ts:114` and `seed-service.ts:364` | `frontend/tests/p2.test.ts` (assert exact UTF-8 `—`, no `â€”`/`â‚¹`) | OPEN |
+| `L-09` | P2 | R1 | Missing `zod` validation on `[ref]` path-param routes (`cancel`, `receipts/[ref]`, `shields/[ref]`), `refundMinor===0n` `500`, unrate-limited `GET /reconcile` | `frontend/tests/p2.test.ts` (invalid path refs -> `400` uniform error; zero-refund cancel safe) | OPEN |
+| `L-10` | P2 | R1 | Shield quote (`convertMinor`) vs convert settle (`convertByRateScaled`) 1-minor-unit drift on large amounts | `frontend/tests/p2.test.ts` (large `AED`/`SGD`/`IDR` shield settles exact quoted `outputAmountMinor`) | OPEN |
+| `L-11` | P2 | R1 | `reconcileAll` ignores non-INR `fee:mesh:<CUR>` & runs outside single snapshot; `postJournal` skips `line.userId` check for `customer` lines | `frontend/tests/p2.test.ts` (verify non-INR fees included & missing customer `userId` rejected) | OPEN |
+| `L-12` | P2 | R1 | Payload `/api/[...slug]` & `/graphql` emit non-uniform `{ errors: [...] }` format instead of standard error envelope (or admin-only gate) | `frontend/tests/p2.test.ts` (verify unauthenticated user-facing routes use uniform error envelope) | OPEN |
 
 ## Round Scores & Gate Log
 
@@ -36,6 +47,7 @@
 | --- | --- | --- | --- | --- | --- |
 | Phase 0 | Cal 1-2 | `verify-rubric.mjs` PASS | Cal2: Wise & Stripe 4-5 | FROZEN (`PASS`) | Tag: `before-p1` |
 | P1 | R1 | `verify-rubric.mjs` PASS; 0 changes under `frontend/`; 42 cited paths verified | P1-1:4, P1-2:5, P1-3:4, P1-4:4, P1-5:4, P1-6:4 | `P1: PASS` | 52 flaws (10C/14H/21M/7L); Tag: `before-p2` |
+| P2 | R1 | `verify-rubric`, `typecheck`, `reconcile`, `checks/ledger`, `checks/wallet`, `test:p2` PASS | `vs-ref` (`pro`): P2-1:3, P2-2:2, P2-3:4, P2-4:4, P2-5:3, P2-6:3, P2-7:3, P2-8:4 | `P2_VS_REF: REVISE` (`BELOW_BAR`) | 12 defects logged to Ledger (`L-01`..`L-12`); returning to P2 Builder for R2 |
 
 ## Key Decisions Index
 
