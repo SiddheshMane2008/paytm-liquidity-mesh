@@ -632,6 +632,7 @@ async function run() {
         await route.continue().catch(() => undefined)
       }
     })
+    await page.goto('about:blank')
     await page.goto(`${BASE_URL}/#home`, { waitUntil: 'networkidle' })
     await page.getByText('Corridors boot outage').waitFor()
     await page.getByRole('button', { name: 'Retry' }).click()
@@ -732,6 +733,7 @@ async function run() {
       }
     }
     await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('about:blank')
     await page.goto(`${BASE_URL}/#home`, { waitUntil: 'networkidle' })
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'home-390.png'), fullPage: true })
     console.log('[OK] Responsive overflow sweep (4 viewports × 4 views) passed')
