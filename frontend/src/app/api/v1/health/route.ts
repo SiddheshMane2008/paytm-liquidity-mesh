@@ -13,7 +13,7 @@ export async function GET(request: Request) {
         service: 'paytm-liquidity-mesh-api',
         version: 'v1',
         dbAdapter: dbCfg.adapter,
-        fxMode: 'seeded_indicative',
+        fxMode: 'live_open_er_api_cached',
         simulated: true,
         timestamp: new Date().toISOString(),
       },
