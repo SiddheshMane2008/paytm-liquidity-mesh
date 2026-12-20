@@ -9,7 +9,15 @@ let cachedLocalSecret: string | undefined
 
 export function isPostgresConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
   const adapter = (env.DATABASE_ADAPTER ?? '').trim().toLowerCase()
-  const url = (env.DATABASE_URL ?? '').trim().toLowerCase()
+  const url = (
+    env.DATABASE_URL ??
+    env.STORAGE_DATABASE_URL ??
+    env.STORAGE_POSTGRES_URL ??
+    env.POSTGRES_URL ??
+    ''
+  )
+    .trim()
+    .toLowerCase()
   return (
     adapter === 'postgres' ||
     adapter === 'postgresql' ||

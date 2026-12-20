@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev --hostname 127.0.0.1",
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=2048\" next build",
+    "vercel-build": "cross-env NODE_ENV=development NODE_OPTIONS=--no-deprecation tsx scripts/seed.ts && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=2048\" next build",
     "prestart": "npm run seed",
     "start": "cross-env LOCAL_HTTP=true NODE_OPTIONS=--no-deprecation next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",

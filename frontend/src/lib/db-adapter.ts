@@ -19,12 +19,22 @@ export interface ResolvedDbConfig {
   url: string
 }
 
+export function resolveDbUrlFromEnv(env: NodeJS.ProcessEnv = process.env): string {
+  return (
+    env.DATABASE_URL ??
+    env.STORAGE_DATABASE_URL ??
+    env.STORAGE_POSTGRES_URL ??
+    env.POSTGRES_URL ??
+    ''
+  ).trim()
+}
+
 export function resolveDbAdapterConfig(
   options?: { adapter?: string; url?: string },
   env: NodeJS.ProcessEnv = process.env,
 ): ResolvedDbConfig {
   const rawAdapter = (options?.adapter ?? env.DATABASE_ADAPTER ?? '').trim().toLowerCase()
-  const rawUrl = (options?.url ?? env.DATABASE_URL ?? '').trim()
+  const rawUrl = (options?.url ?? resolveDbUrlFromEnv(env)).trim()
 
   const wantsPostgres =
     rawAdapter === 'postgres' ||
