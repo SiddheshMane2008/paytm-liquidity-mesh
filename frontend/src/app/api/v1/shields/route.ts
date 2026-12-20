@@ -1,27 +1,25 @@
 import crypto from 'node:crypto'
 import { writeAudit } from '@/lib/audit'
 import { requireUser } from '@/lib/auth'
+import { getPayloadReady } from '@/lib/domain-service'
+import { errorResponse, getRequestId, jsonOk } from '@/lib/errors'
 import {
-  getCorridorByCurrency,
-  getPairCrossRateScaled,
-  getPayloadReady,
-  getUnitsPerUsdScaledMap,
-} from '@/lib/domain-service'
-import { ApiError, errorResponse, getRequestId, jsonOk } from '@/lib/errors'
-import { NETTING_FEE_BPS, computeFeeMinor } from '@/lib/fees'
+  FX_ATTRIBUTION_LABEL,
+  FX_ATTRIBUTION_URL,
+  FX_DISCLAIMER,
+  FX_LOCK_DURATION_MS,
+  FX_LOCK_NOTE,
+} from '@/lib/fx-constants'
+import {
+  computeFxQuote,
+  formatRateSignificant,
+  getFxRates,
+} from '@/lib/fx-service'
 import { INTERNAL_CONTEXT } from '@/lib/internal-context'
 import { runInTransaction } from '@/lib/ledger-service'
-import {
-  convertMinor,
-  formatScaled,
-  toSafeNumber,
-  type CurrencyCode,
-} from '@/lib/money'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { assertSameOrigin } from '@/lib/security'
 import { createShieldSchema, parseJsonBody } from '@/lib/validation'
-
-const SHIELD_LOCK_DURATION_MS = 60_000
 
 export async function POST(request: Request) {
   const reqId = getRequestId(request)
@@ -32,36 +30,19 @@ export async function POST(request: Request) {
     checkRateLimit(request, 'money', user.id)
     const input = await parseJsonBody(request, createShieldSchema)
 
-    const [corridor, unitsPerUsd] = await Promise.all([
-      getCorridorByCurrency(payload, input.corridor),
-      getUnitsPerUsdScaledMap(payload),
-    ])
-
-    const fromCurrency: CurrencyCode =
-      input.direction === 'FOREIGN_TO_INR' ? input.corridor : 'INR'
-    const toCurrency: CurrencyCode =
-      input.direction === 'FOREIGN_TO_INR' ? 'INR' : input.corridor
-
-    const rateScaled = getPairCrossRateScaled(unitsPerUsd, fromCurrency, toCurrency)
-    const inputMinor = BigInt(input.amountMinor)
-    const grossOutputMinor = convertMinor(
-      inputMinor,
-      unitsPerUsd[fromCurrency],
-      unitsPerUsd[toCurrency],
-    )
-    if (grossOutputMinor <= 0n) {
-      throw new ApiError({
-        status: 400,
-        type: 'invalid_request_error',
-        code: 'amount_too_small',
-        message: 'Quoted output amount rounds to zero minor units.',
-        param: 'amountMinor',
-      })
-    }
-    const fee = computeFeeMinor(grossOutputMinor, NETTING_FEE_BPS)
+    // L-18: Resolve live FX snapshot strictly outside `runInTransaction`.
+    // L-19: Use canonical `computeFxQuote` output directly with ZERO duplicate conversion math!
+    const snapshot = await getFxRates(payload)
+    const quote = computeFxQuote({
+      snapshot,
+      corridor: input.corridor,
+      direction: input.direction,
+      amountMinor: BigInt(input.amountMinor),
+    })
 
     const nowMs = Date.now()
-    const expiresAt = new Date(nowMs + SHIELD_LOCK_DURATION_MS).toISOString()
+    const serverNow = new Date(nowMs).toISOString()
+    const expiresAt = new Date(nowMs + FX_LOCK_DURATION_MS).toISOString()
     const quoteRef = `qte_${crypto.randomUUID()}`
 
     const created = await runInTransaction(payload, async (req) => {
@@ -75,15 +56,19 @@ export async function POST(request: Request) {
           userId: user.id,
           corridor: input.corridor,
           direction: input.direction,
-          inputAmountMinor: toSafeNumber(inputMinor),
-          outputAmountMinor: toSafeNumber(grossOutputMinor),
-          midMarketRateScaled: rateScaled.toString(),
-          appliedRateScaled: rateScaled.toString(),
-          feeBps: Number(NETTING_FEE_BPS),
-          feeMinor: toSafeNumber(fee.feeMinor),
-          netMinor: toSafeNumber(fee.netMinor),
-          source: corridor.source,
-          pegType: corridor.peg.type,
+          inputAmountMinor: quote.inputAmountMinor,
+          outputAmountMinor: quote.grossOutputMinor,
+          midMarketRateScaled: quote.midMarketRateScaled,
+          appliedRateScaled: quote.appliedRateScaled,
+          feeBps: quote.nettingFeeBps,
+          feeMinor: quote.feeMinor,
+          netMinor: quote.netMinor,
+          source: snapshot.source,
+          providerAsOf: snapshot.providerAsOf,
+          fetchedAt: snapshot.fetchedAt,
+          isStale: snapshot.stale,
+          pegType: quote.peg.type,
+          pegUsdRate: quote.peg.usdRate,
           status: 'active',
           expiresAt,
           isSimulated: true,
@@ -98,13 +83,16 @@ export async function POST(request: Request) {
           action: 'shield.create',
           outcome: 'ok',
           referenceId: quoteRef,
-          summary: `Created 60s FX shield quote ${quoteRef} for ${fromCurrency} -> ${toCurrency}.`,
+          summary: `Locked 60s FX shield quote ${quoteRef} for ${quote.inputCurrency} -> ${quote.outputCurrency}.`,
           payload: {
             quoteRef,
             corridor: input.corridor,
             direction: input.direction,
-            inputAmountMinor: input.amountMinor,
-            feeBps: Number(NETTING_FEE_BPS),
+            inputAmountMinor: quote.inputAmountMinor,
+            feeBps: quote.nettingFeeBps,
+            source: snapshot.source,
+            providerAsOf: snapshot.providerAsOf,
+            stale: snapshot.stale,
             expiresAt,
           },
         },
@@ -113,31 +101,50 @@ export async function POST(request: Request) {
       return doc
     })
 
+    const responseNowMs = Date.now()
+    const rateDisplay = formatRateSignificant(BigInt(created.appliedRateScaled), 8)
+
     return jsonOk(
       {
         shield: {
           quoteRef: created.quoteRef,
           corridor: created.corridor,
           direction: created.direction,
-          fromCurrency,
-          toCurrency,
+          fromCurrency: quote.inputCurrency,
+          toCurrency: quote.outputCurrency,
           inputAmountMinor: created.inputAmountMinor,
           grossOutputMinor: created.outputAmountMinor,
+          netOutputMinor: created.netMinor,
           feeBps: created.feeBps,
+          feeCurrency: quote.outputCurrency,
+          settlementFeeCurrency: quote.outputCurrency,
+          settlementFeeMinor: created.feeMinor,
           feeMinor: created.feeMinor,
           netMinor: created.netMinor,
-          midMarketRate: formatScaled(rateScaled, 12, 8),
-          appliedRate: formatScaled(rateScaled, 12, 8),
+          midMarketRate: rateDisplay,
+          appliedRate: rateDisplay,
           midMarketRateScaled: created.midMarketRateScaled,
           appliedRateScaled: created.appliedRateScaled,
           hiddenFxMarkupBps: 0,
           source: created.source,
-          peg: corridor.peg,
+          providerAsOf: created.providerAsOf ?? snapshot.providerAsOf,
+          fetchedAt: created.fetchedAt ?? snapshot.fetchedAt,
+          stale: Boolean(created.isStale),
+          peg: quote.peg,
           status: created.status,
           createdAt: created.createdAt,
+          serverNow,
           expiresAt: created.expiresAt,
-          secondsRemaining: Math.max(0, Math.ceil((Date.parse(created.expiresAt) - Date.now()) / 1000)),
-          label: 'Indicative seeded rate (P2); live FX lock activates in P3',
+          secondsRemaining: Math.max(
+            0,
+            Math.ceil((Date.parse(created.expiresAt) - responseNowMs) / 1000),
+          ),
+          whyThisPrice: quote.whyThisPrice,
+          lockNote: FX_LOCK_NOTE,
+          attributionLabel: FX_ATTRIBUTION_LABEL,
+          attributionUrl: FX_ATTRIBUTION_URL,
+          disclaimer: FX_DISCLAIMER,
+          label: FX_DISCLAIMER,
           simulated: true,
         },
       },

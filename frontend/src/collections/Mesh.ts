@@ -286,7 +286,11 @@ export const FxShields: CollectionConfig = {
     { name: 'feeMinor', type: 'number', required: true, min: 0 },
     { name: 'netMinor', type: 'number', required: true, min: 0 },
     { name: 'source', type: 'text', required: true },
+    { name: 'providerAsOf', type: 'text' },
+    { name: 'fetchedAt', type: 'text' },
+    { name: 'isStale', type: 'checkbox', defaultValue: false },
     { name: 'pegType', type: 'select', required: true, options: ['fixed', 'floating'] },
+    { name: 'pegUsdRate', type: 'text' },
     {
       name: 'status',
       type: 'select',

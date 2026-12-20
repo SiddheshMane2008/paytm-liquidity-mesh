@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { createClient } from '@libsql/client'
 import { sanitizeForAudit } from '../src/lib/audit'
 import { canonicalJson, hashCanonicalPayload } from '../src/lib/canonical-json'
@@ -369,6 +371,34 @@ async function runLiveHttpTests(): Promise<void> {
   console.log('2) Initializing isolated SQLite test DB & booting local server on port 3005...')
   cleanupTestDb()
 
+  // Spin up in-process mock FX HTTP server returning open.er-api.com-shaped JSON.
+  const mockFxServer = http.createServer((req, res) => {
+    if (req.url === '/v6/latest/USD') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          result: 'success',
+          base_code: 'USD',
+          time_last_update_utc: 'Sat, 20 Dec 2026 00:02:31 +0000',
+          rates: {
+            USD: 1,
+            INR: 92.470696,
+            AED: 3.6725,
+            SGD: 1.30217,
+            SAR: 3.75,
+            IDR: 18434.013973,
+          },
+        }),
+      )
+      return
+    }
+    res.writeHead(404)
+    res.end('not found')
+  })
+  await new Promise<void>((resolve) => mockFxServer.listen(0, '127.0.0.1', () => resolve()))
+  const mockFxPort = (mockFxServer.address() as AddressInfo).port
+  const mockFxUrl = `http://127.0.0.1:${mockFxPort}/v6/latest/USD`
+
   const baseTestEnv: NodeJS.ProcessEnv = {
     ...process.env,
     DATABASE_ADAPTER: 'sqlite',
@@ -376,6 +406,8 @@ async function runLiveHttpTests(): Promise<void> {
     PAYLOAD_SECRET: 'p2-integration-test-secret-0123456789abcdef',
     COOKIE_SECURE: 'false',
     LOCAL_HTTP: 'true',
+    FX_API_URL: mockFxUrl,
+    FX_CACHE_TTL_MS: '3600000',
     RATE_LIMIT_AUTH_MAX: '20',
     RATE_LIMIT_MONEY_MAX: '60',
     NODE_OPTIONS: '--no-deprecation --max-old-space-size=1024',
@@ -421,10 +453,10 @@ async function runLiveHttpTests(): Promise<void> {
     // Corridors & Benchmark
     const corridors = await api('/api/v1/corridors')
     assert.equal(corridors.res.status, 200)
-    const cList = corridors.json.corridors as Array<{ currency: string; peg: { type: string; usdRate: number | null } }>
+    const cList = corridors.json.corridors as Array<{ currency: string; peg: { type: string; usdRate: string } }>
     assert.deepEqual(cList.map((c) => c.currency), ['AED', 'SGD', 'SAR', 'IDR'])
-    assert.equal(cList[0].peg.usdRate, 3.6725)
-    assert.equal(cList[2].peg.usdRate, 3.75)
+    assert.equal(cList[0].peg.usdRate, '3.6725')
+    assert.equal(cList[2].peg.usdRate, '3.75')
 
     const bm = await api('/api/v1/benchmark?amountMinor=50000000')
     assert.equal(bm.res.status, 200)
@@ -1154,6 +1186,7 @@ async function runLiveHttpTests(): Promise<void> {
     throw err
   } finally {
     await stopProcess(server)
+    await new Promise<void>((resolve) => mockFxServer.close(() => resolve()))
     cleanupTestDb()
   }
 }

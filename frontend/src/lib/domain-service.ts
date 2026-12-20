@@ -1,12 +1,22 @@
 import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
-import { SEEDED_INDICATIVE_SOURCE, SEEDED_INR_PER_USD_SCALED } from './corridor-data'
 import { ApiError } from './errors'
+import {
+  FX_ATTRIBUTION_LABEL,
+  FX_ATTRIBUTION_URL,
+  FX_DISCLAIMER,
+} from './fx-constants'
+import {
+  formatRateSignificant,
+  getFxRates,
+  getPegMetadata,
+  getUnitsPerUsdMapFromSnapshot,
+  type FxSnapshotData,
+} from './fx-service'
 import { INTERNAL_CONTEXT } from './internal-context'
 import { ensureSeeded } from './seed-service'
 import {
   computeCrossRateScaled,
-  formatScaled,
   type CorridorCurrency,
   type CurrencyCode,
 } from './money'
@@ -21,11 +31,14 @@ export interface CorridorDTO {
   partnerLabel: string
   peg: {
     type: 'fixed' | 'floating'
-    usdRate: number | null
+    usdRate: string
+    authority?: string
   }
   indicativeInrRateScaled: string
   indicativeUnitsPerUsdScaled: string
   indicativeInrRate: string
+  inrToForeignRate: string
+  inrToForeignRateScaled: string
   feeBps: number
   bufferPercent: number
   foreignPoolMinor: number
@@ -34,7 +47,24 @@ export interface CorridorDTO {
   exampleForeign: string
   label: string
   source: string
+  providerAsOf: string
+  fetchedAt: string
+  stale: boolean
+  attributionLabel: string
+  attributionUrl: string
+  disclaimer: string
   isSimulated: true
+}
+
+export interface FxContextMeta {
+  providerAsOf: string
+  fetchedAt: string
+  stale: boolean
+  source: string
+  cacheTtlSeconds: number
+  attributionLabel: string
+  attributionUrl: string
+  disclaimer: string
 }
 
 export async function getPayloadReady(): Promise<Payload> {
@@ -43,43 +73,87 @@ export async function getPayloadReady(): Promise<Payload> {
   return payload
 }
 
-export async function listCorridors(payload: Payload): Promise<CorridorDTO[]> {
-  const res = await payload.find({
-    collection: 'corridors',
-    limit: 20,
-    depth: 0,
-    overrideAccess: false,
-    context: { ...INTERNAL_CONTEXT },
-  })
+export async function getFxRatesWithContext(payload: Payload): Promise<FxSnapshotData> {
+  return getFxRates(payload)
+}
+
+export async function listCorridorsWithFx(
+  payload: Payload,
+): Promise<{ corridors: CorridorDTO[]; fx: FxContextMeta }> {
+  const [res, snapshot] = await Promise.all([
+    payload.find({
+      collection: 'corridors',
+      limit: 20,
+      depth: 0,
+      overrideAccess: false,
+      context: { ...INTERNAL_CONTEXT },
+    }),
+    getFxRates(payload),
+  ])
+
+  const inrPerUsdScaled = snapshot.unitsPerUsdScaled.INR
   const order: Record<string, number> = { AED: 0, SGD: 1, SAR: 2, IDR: 3 }
-  return res.docs
+
+  const corridors: CorridorDTO[] = res.docs
     .slice()
     .sort((a, b) => (order[a.currency] ?? 99) - (order[b.currency] ?? 99))
-    .map((doc) => ({
-      currency: doc.currency as CorridorCurrency,
-      name: doc.name,
-      rail: doc.rail,
-      flag: doc.flag,
-      phase: doc.phase,
-      credit: doc.credit ?? '',
-      partnerLabel: doc.partnerLabel ?? '',
-      peg: {
-        type: doc.pegType === 'fixed' ? 'fixed' : 'floating',
-        usdRate: typeof doc.usdPegRate === 'number' ? doc.usdPegRate : null,
-      },
-      indicativeInrRateScaled: doc.indicativeInrRateScaled,
-      indicativeUnitsPerUsdScaled: doc.indicativeUnitsPerUsdScaled,
-      indicativeInrRate: formatScaled(BigInt(doc.indicativeInrRateScaled), 12, 8),
-      feeBps: doc.feeBps,
-      bufferPercent: doc.bufferPercent,
-      foreignPoolMinor: doc.foreignPoolMinor,
-      indiaPoolMinor: doc.indiaPoolMinor,
-      treasuryMinor: doc.treasuryMinor,
-      exampleForeign: doc.exampleForeign,
-      label: doc.label,
-      source: SEEDED_INDICATIVE_SOURCE,
-      isSimulated: true,
-    }))
+    .map((doc) => {
+      const currency = doc.currency as CorridorCurrency
+      const unitsPerUsdScaled = snapshot.unitsPerUsdScaled[currency]
+      const foreignToInrScaled = computeCrossRateScaled(unitsPerUsdScaled, inrPerUsdScaled)
+      const inrToForeignScaled = computeCrossRateScaled(inrPerUsdScaled, unitsPerUsdScaled)
+      const pegMeta = getPegMetadata(currency, snapshot)
+
+      return {
+        currency,
+        name: doc.name,
+        rail: doc.rail,
+        flag: doc.flag,
+        phase: doc.phase,
+        credit: doc.credit ?? '',
+        partnerLabel: doc.partnerLabel ?? '',
+        peg: pegMeta,
+        indicativeInrRateScaled: foreignToInrScaled.toString(),
+        indicativeUnitsPerUsdScaled: unitsPerUsdScaled.toString(),
+        indicativeInrRate: formatRateSignificant(foreignToInrScaled, 8),
+        inrToForeignRate: formatRateSignificant(inrToForeignScaled, 8),
+        inrToForeignRateScaled: inrToForeignScaled.toString(),
+        feeBps: doc.feeBps,
+        bufferPercent: doc.bufferPercent,
+        foreignPoolMinor: doc.foreignPoolMinor,
+        indiaPoolMinor: doc.indiaPoolMinor,
+        treasuryMinor: doc.treasuryMinor,
+        exampleForeign: doc.exampleForeign,
+        label: doc.label,
+        source: snapshot.source,
+        providerAsOf: snapshot.providerAsOf,
+        fetchedAt: snapshot.fetchedAt,
+        stale: snapshot.stale,
+        attributionLabel: FX_ATTRIBUTION_LABEL,
+        attributionUrl: FX_ATTRIBUTION_URL,
+        disclaimer: FX_DISCLAIMER,
+        isSimulated: true,
+      }
+    })
+
+  return {
+    corridors,
+    fx: {
+      providerAsOf: snapshot.providerAsOf,
+      fetchedAt: snapshot.fetchedAt,
+      stale: snapshot.stale,
+      source: snapshot.source,
+      cacheTtlSeconds: snapshot.cacheTtlSeconds,
+      attributionLabel: FX_ATTRIBUTION_LABEL,
+      attributionUrl: FX_ATTRIBUTION_URL,
+      disclaimer: FX_DISCLAIMER,
+    },
+  }
+}
+
+export async function listCorridors(payload: Payload): Promise<CorridorDTO[]> {
+  const { corridors } = await listCorridorsWithFx(payload)
+  return corridors
 }
 
 export async function getCorridorByCurrency(
@@ -101,34 +175,14 @@ export async function getCorridorByCurrency(
 }
 
 /**
- * Returns `unitsPerUsdScaled` for any supported currency (used by `convertMinor`).
- * In P2 this reads seeded indicative corridor rates; P3 plugs in live `open.er-api.com` snapshots here.
+ * Returns live USD-bridged `unitsPerUsdScaled` map sourced strictly from `fx-service.ts`.
+ * Fails closed with `503 fx_unavailable` on cold-start outage (never invents fake FX numbers!).
  */
 export async function getUnitsPerUsdScaledMap(
   payload: Payload,
 ): Promise<Record<CurrencyCode, bigint>> {
-  const corridors = await listCorridors(payload)
-  const map: Record<CurrencyCode, bigint> = {
-    INR: SEEDED_INR_PER_USD_SCALED,
-    AED: 0n,
-    SGD: 0n,
-    SAR: 0n,
-    IDR: 0n,
-  }
-  for (const c of corridors) {
-    map[c.currency] = BigInt(c.indicativeUnitsPerUsdScaled)
-  }
-  for (const cur of ['AED', 'SGD', 'SAR', 'IDR'] as const) {
-    if (map[cur] <= 0n) {
-      throw new ApiError({
-        status: 500,
-        type: 'api_error',
-        code: 'missing_corridor_rate',
-        message: `Missing seeded indicative FX rate for ${cur}.`,
-      })
-    }
-  }
-  return map
+  const snapshot = await getFxRates(payload)
+  return getUnitsPerUsdMapFromSnapshot(snapshot)
 }
 
 export function getPairCrossRateScaled(

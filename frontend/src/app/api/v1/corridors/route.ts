@@ -1,16 +1,25 @@
-import { getPayloadReady, listCorridors } from '@/lib/domain-service'
+import { getPayloadReady, listCorridorsWithFx } from '@/lib/domain-service'
 import { errorResponse, getRequestId, jsonOk } from '@/lib/errors'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 export async function GET(request: Request) {
   const reqId = getRequestId(request)
   try {
+    checkRateLimit(request, 'read')
     const payload = await getPayloadReady()
-    const corridors = await listCorridors(payload)
+    const { corridors, fx } = await listCorridorsWithFx(payload)
     return jsonOk(
       {
         corridors,
-        fxSource: 'seeded_indicative',
-        disclaimer: 'Indicative seeded rate for local P2 backend; live FX activates in P3.',
+        fxSource: fx.source,
+        source: fx.source,
+        providerAsOf: fx.providerAsOf,
+        fetchedAt: fx.fetchedAt,
+        stale: fx.stale,
+        cacheTtlSeconds: fx.cacheTtlSeconds,
+        attributionLabel: fx.attributionLabel,
+        attributionUrl: fx.attributionUrl,
+        disclaimer: fx.disclaimer,
         simulated: true,
       },
       { requestId: reqId },

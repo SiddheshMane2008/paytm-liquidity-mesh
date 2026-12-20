@@ -2,7 +2,7 @@
 
 Simulated cross-border liquidity netting, double-entry ledger, and NRI-backed SMB export credit prototype built with **Next.js 16 + Payload 4** (local **SQLite** by default, cleanly swappable to **Postgres**).
 
-> All balances, corridors, receipts, e-FIRAs, and rates in P2 are **Simulated**. Live FX (`open.er-api.com`) attaches in P3.
+> All balances, corridors, receipts, e-FIRAs, and settlements are **Simulated**. Live FX quotes are fetched strictly server-side from `open.er-api.com` (`Rates By Exchange Rate API`) with official fixed USD pegs (`AED = 3.6725`, `SAR = 3.75`).
 
 ## Quick Start (Windows PowerShell 5.1)
 
@@ -55,6 +55,7 @@ npm run seed          # Run twice to confirm idempotency
 npm run reconcile     # Verify SUM(amountMinor) === 0 per (journalId, currency) & non-negative wallets
 npm run build         # Production Next.js build (capped memory for 7.4 GB hosts)
 npm run test:p2       # Full math + Postgres-swap + live HTTP integration test suite
+npm run test:p3       # Live FX, pegs, cache/outage, 60s lock, history, PDF/print & breakdown tests
 ```
 
 ## Notes for Production Deployments
@@ -63,4 +64,5 @@ npm run test:p2       # Full math + Postgres-swap + live HTTP integration test s
 - **Cookies:** Set `COOKIE_SECURE=true` behind HTTPS (auto-enabled on `https://` / `x-forwarded-proto: https` requests; defaults `false` on local `http://127.0.0.1`).
 - **Rounding (`D-012`):** All fee, yield, partial-fill, and conversion math uses `BigInt` integer minor units with `HALF_UP` rounding (`src/lib/money.ts`, `src/lib/fees.ts`).
 - **Idempotency (`D-012`):** Send `Idempotency-Key` on money-moving `POST` routes. Replays return identical status/body (`X-Idempotent-Replayed: true`); altered payloads or cross-endpoint reuse return `400 idempotency_error`; concurrent in-flight collisions return `409 idempotency_conflict`.
-- **P3 Hook Points:** Replace seeded indicative rates in `src/lib/domain-service.ts` (`getUnitsPerUsdScaledMap`) and write fetched snapshots into the existing `fx-snapshots` collection.
+- **Live FX Engine (`D-003`, `D-004`):** `src/lib/fx-service.ts` fetches server-only from `FX_API_URL` (default `https://open.er-api.com/v6/latest/USD`), applies official fixed USD pegs (`AED = 3.6725`, `SAR = 3.75`), caches snapshots in SQLite (`fx-snapshots`) for `FX_CACHE_TTL_MS` (default 1 hour) with single-flight dedupe, serves the last persisted snapshot marked `stale: true` on warm outages, and fails closed with `503 fx_unavailable` on cold-start outage.
+- **P3 Endpoints:** `GET /api/v1/fx/rates`, `GET /api/v1/fx/quote`, `GET /api/v1/fx/history`, `POST /api/v1/shields`, `POST /api/v1/shields/[ref]/confirm`, `GET /api/v1/receipts/[ref]/pdf`, `GET /api/v1/receipts/[ref]/print`, and printable page `/receipt/[ref]`.

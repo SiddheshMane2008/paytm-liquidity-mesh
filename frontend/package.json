@@ -12,6 +12,7 @@
     "seed": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed.ts",
     "reconcile": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/reconcile.ts",
     "test:p2": "cross-env NODE_OPTIONS=--no-deprecation tsx tests/p2.test.ts",
+    "test:p3": "cross-env NODE_OPTIONS=--no-deprecation tsx tests/p3.test.ts",
     "format": "oxfmt",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
@@ -32,6 +33,7 @@
     "monaco-editor": "0.55.1",
     "next": "16.4.6",
     "payload": "4.0.0-beta.12",
+    "pdf-lib": "^1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^3.25.0"

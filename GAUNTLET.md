@@ -45,10 +45,10 @@
 | `L-15` | P2 | R2 | 64 KB body cap checks UTF-16 `rawText.length` instead of UTF-8 `Buffer.byteLength(rawText, 'utf8')` | `frontend/tests/p2.test.ts` (25k × `'₹'` 75 KB payload -> `400 payload_too_large`) | CLOSED |
 | `L-16` | P2 | R2 | `POST /api/v1/shields` allows `grossOutputMinor === 0` (`1` sen `IDR->INR`) instead of `400 amount_too_small` | `frontend/tests/p2.test.ts` (`IDR` `1` sen shield -> `400 amount_too_small`) | CLOSED |
 | `L-17` | P2 | R2 | Empty/whitespace explicit `Idempotency-Key` header silently ignored instead of `400 invalid_idempotency_key` | `frontend/tests/p2.test.ts` (`Idempotency-Key: "   "` -> `400 invalid_idempotency_key`) | CLOSED |
-| `L-18` | P3 | R1 | CRITICAL self-deadlock: `POST /api/v1/receipts/efira` calls `getCorridorByCurrency` -> `persistSnapshotToDb` -> `withWriteLock` inside `runInTransaction`'s non-reentrant `withWriteLock` on cold/expired FX cache | `frontend/tests/p3.test.ts` (`/receipts/efira` on cold/expired FX cache succeeds without hanging) | OPEN |
-| `L-19` | P3 | R1 | `INR_TO_FOREIGN` rounding/fee-currency mismatch between `GET /api/v1/fx/quote` and `POST /api/v1/shields` (1–35 minor-unit drift) + missing `fromCurrency`/`toCurrency`/`feeCurrency` on `GET /shields/[ref]` | `frontend/tests/p3.test.ts` (`INR_TO_FOREIGN` `/fx/quote` === `/shields` === settled across all 4 corridors) | OPEN |
-| `L-20` | P3 | R1 | `GET /api/v1/shields/[ref]` returns `peg.usdRate: ""` for floating `SGD`/`IDR`; `peg.usdRate` type drift (`string` vs `number \| null`) across `/fx/rates` and `/corridors` | `frontend/tests/p3.test.ts` (`GET /shields/[ref]` returns populated `peg.usdRate` string consistently) | OPEN |
-| `L-21` | P3 | R1 | `readLatestSnapshotFromDb` uses `limit: 1` (single corrupt row drops stale fallback); `getFxHistory` unsafely sorts `NaN` timestamps & derives `latestHydrated` from raw last row | `frontend/tests/p3.test.ts` (corrupt latest `fx-snapshots` row falls back to prior valid snapshot) | OPEN |
+| `L-18` | P3 | R1 | CRITICAL self-deadlock: `POST /api/v1/receipts/efira` calls `getCorridorByCurrency` -> `persistSnapshotToDb` -> `withWriteLock` inside `runInTransaction`'s non-reentrant `withWriteLock` on cold/expired FX cache | `frontend/tests/p3.test.ts` (`/receipts/efira` on cold/expired FX cache succeeds without hanging) | CLOSED |
+| `L-19` | P3 | R1 | `INR_TO_FOREIGN` rounding/fee-currency mismatch between `GET /api/v1/fx/quote` and `POST /api/v1/shields` (1–35 minor-unit drift) + missing `fromCurrency`/`toCurrency`/`feeCurrency` on `GET /shields/[ref]` | `frontend/tests/p3.test.ts` (`INR_TO_FOREIGN` `/fx/quote` === `/shields` === settled across all 4 corridors) | CLOSED |
+| `L-20` | P3 | R1 | `GET /api/v1/shields/[ref]` returns `peg.usdRate: ""` for floating `SGD`/`IDR`; `peg.usdRate` type drift (`string` vs `number \| null`) across `/fx/rates` and `/corridors` | `frontend/tests/p3.test.ts` (`GET /shields/[ref]` returns populated `peg.usdRate` string consistently) | CLOSED |
+| `L-21` | P3 | R1 | `readLatestSnapshotFromDb` uses `limit: 1` (single corrupt row drops stale fallback); `getFxHistory` unsafely sorts `NaN` timestamps & derives `latestHydrated` from raw last row | `frontend/tests/p3.test.ts` (corrupt latest `fx-snapshots` row falls back to prior valid snapshot) | CLOSED |
 
 ## Round Scores & Gate Log
 
@@ -60,6 +60,7 @@
 | P2 | R2 | ALL verify gates + `test:p2` PASS | `vs-ref` (`pro`): **PASS** (4,4,4,5,4,4,4,4); `correctness`: **REVISE** (`P2-8:3`, 2 rolled-back audit rows); `attacker`: **DEFECTS_FOUND** (`first-register` HIGH + 3 LOW) | `P2: REVISE` -> Round 3 | `L-01`..`L-12` CLOSED; `L-13`..`L-17` logged for final P2 R3 |
 | P2 | R3 | ALL verify gates + `test:p2` PASS | Final Critic (`pro`): `4,4,5,5,4,4,4,4`, `TIES_OR_BEATS` | **`P2: PASS`** | `L-13`..`L-17` CLOSED; Pilot passed! Tag: `before-p3` |
 | P3 | R1 | `verify-rubric`, `typecheck`, `test:p3`, `test:p2` PASS | `vs-ref` (`pro`): P3-1:5, P3-2:3, P3-3:3, P3-4:3, P3-5:4*, P3-6:3, P3-7:3 | `P3_VS_REF: REVISE` (`BELOW_BAR`) | Logged `L-18`..`L-21` (incl. CRITICAL `efira` `withWriteLock` deadlock); returning to P3 Builder for R2 |
+| P3 | R2 | ALL verify gates (`test:p3`, `test:p2`, `reconcile`, `typecheck`) PASS | Blind Critic (`pro`): `5,4,4,4,4,5,4` (`API scope`), `TIES_OR_BEATS` | **`P3: PASS`** | `L-18`..`L-21` CLOSED; UI panels handed to P4; Tag: `before-p4` |
 
 ## Key Decisions Index
 

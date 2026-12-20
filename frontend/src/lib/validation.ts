@@ -150,6 +150,39 @@ export const demoResetSchema = z.object({
   corridor: corridorSchema.optional(),
 })
 
+export const confirmShieldSchema = z.object({}).strict()
+
+export const fxQuoteQuerySchema = z
+  .object({
+    corridor: corridorSchema,
+    direction: z.enum(['FOREIGN_TO_INR', 'INR_TO_FOREIGN']).default('FOREIGN_TO_INR'),
+    amountMinor: z
+      .string()
+      .regex(/^\d+$/, 'amountMinor must be a positive integer in minor units.')
+      .transform((v) => BigInt(v))
+      .refine((v) => v > 0n, 'amountMinor must be greater than zero.'),
+  })
+  .superRefine((data, ctx) => {
+    const cur: CurrencyCode = data.direction === 'INR_TO_FOREIGN' ? 'INR' : data.corridor
+    if (data.amountMinor > MAX_AMOUNT_MINOR_BY_CURRENCY[cur]) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Amount exceeds maximum allowed limit for ${cur}.`,
+        path: ['amountMinor'],
+      })
+    }
+  })
+
+export const fxHistoryQuerySchema = z.object({
+  corridor: corridorSchema,
+  limit: z
+    .string()
+    .regex(/^\d+$/, 'limit must be a positive integer.')
+    .transform((v) => Number.parseInt(v, 10))
+    .refine((n) => n >= 1 && n <= 200, 'limit must be between 1 and 200.')
+    .optional(),
+})
+
 export const benchmarkQuerySchema = z.object({
   amountMinor: z
     .string()

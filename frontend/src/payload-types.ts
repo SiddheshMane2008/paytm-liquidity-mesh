@@ -804,7 +804,11 @@ export interface FxShield {
   feeMinor: number;
   netMinor: number;
   source: string;
+  providerAsOf?: string | null;
+  fetchedAt?: string | null;
+  isStale?: boolean | null;
   pegType: 'fixed' | 'floating';
+  pegUsdRate?: string | null;
   status: 'active' | 'confirmed' | 'expired';
   expiresAt: string;
   confirmedRef?: string | null;
@@ -1428,7 +1432,11 @@ export interface FxShieldsSelect<T extends boolean = true> {
   feeMinor?: T;
   netMinor?: T;
   source?: T;
+  providerAsOf?: T;
+  fetchedAt?: T;
+  isStale?: T;
   pegType?: T;
+  pegUsdRate?: T;
   status?: T;
   expiresAt?: T;
   confirmedRef?: T;
