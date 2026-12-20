@@ -1,50 +1,29 @@
-'use client'
-import { useEffect, useState } from 'react'
-import App, { type Session } from '@/mesh/App'
-export default function Page() {
-  const [data, setData] = useState<Session>(),
-    [failed, setFailed] = useState(false),
-    [attempt, retry] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 12000)
-    let active = true
-    fetch('/mesh-api', { signal: controller.signal, cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) throw Error()
-        const session = await response.json()
-        if (active) setData(session)
-      })
-      .catch(() => {
-        if (active) setFailed(true)
-      })
-      .finally(() => clearTimeout(timeout))
-    return () => {
-      active = false
-      clearTimeout(timeout)
-      controller.abort()
+import { headers } from 'next/headers'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+import { authenticateRequest } from '@/lib/auth'
+import type { AuthUser } from '@/mesh/api'
+import HomeClient from './HomeClient'
+
+export const dynamic = 'force-dynamic'
+
+export default async function Page() {
+  let initialUser: AuthUser | null = null
+  try {
+    const hdrs = await headers()
+    const authHeaders = new Headers()
+    const cookie = hdrs.get('cookie')
+    const authorization = hdrs.get('authorization')
+    if (cookie) authHeaders.set('cookie', cookie)
+    if (authorization) authHeaders.set('authorization', authorization)
+    if (cookie || authorization) {
+      const payload = await getPayload({ config })
+      const req = new Request('http://127.0.0.1/', { headers: authHeaders })
+      initialUser = await authenticateRequest(req, payload)
     }
-  }, [attempt])
-  if (data) return <App session={data} />
-  return (
-    <main className="grid min-h-screen place-content-center bg-sky-50 text-center text-blue-950">
-      <strong className="text-xl">Paytm Liquidity Mesh</strong>
-      <p role="status" className="mt-3">
-        {failed
-          ? 'We couldn’t load the demo. Check your connection.'
-          : 'Loading your simulated corridors…'}
-      </p>
-      {failed && (
-        <button
-          className="mx-auto mt-4 rounded-lg bg-sky-700 px-5 py-2 text-white"
-          onClick={() => {
-            setFailed(false)
-            retry((n) => n + 1)
-          }}
-        >
-          Retry
-        </button>
-      )}
-    </main>
-  )
+  } catch (err) {
+    console.warn('[ssr] Could not resolve initial session:', err instanceof Error ? err.message : 'unknown')
+    initialUser = null
+  }
+  return <HomeClient initialUser={initialUser} />
 }

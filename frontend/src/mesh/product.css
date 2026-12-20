@@ -132,8 +132,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font: 650 12px/1.4 monospace;
-  letter-spacing: 0.6px;
+  font: 700 11.5px/1.4 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.7px;
   color: #007bb3;
 }
 .midnight .eyebrow {
@@ -326,7 +326,7 @@
   border-radius: 50%;
 }
 .steps li.passed span {
-  background: #007fbc;
+  background: #00679e;
   color: white;
   border: none;
 }

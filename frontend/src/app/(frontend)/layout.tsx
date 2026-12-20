@@ -8,11 +8,11 @@ import {
 } from "@/lib/make-site-settings"
 import "./styles.css"
 
-const defaultTitle = "figma-make-app"
+const defaultTitle = "Paytm Liquidity Mesh — Simulated Cross-Border Netting"
 const title = makeSiteSettings.title ?? defaultTitle
 const description =
   makeSiteSettings.description ??
-  "Built with Next.js, Payload CMS, and Tailwind CSS"
+  "Zero-SWIFT simulated local corridor netting across UAE, Singapore, Saudi Arabia, and Indonesia."
 const favicon = makeSiteSettings.icons?.icon ?? "/favicon.svg"
 const socialImage = makeSiteSettings.openGraph?.image
 const googleAnalyticsId = sanitizeHtmlAttribute(
@@ -29,7 +29,10 @@ export const metadata: Metadata = {
     makeSiteSettings.robots?.index === false
       ? { follow: false, index: false }
       : undefined,
-  icons: favicon ? { icon: favicon } : undefined,
+  icons: {
+    icon: favicon,
+    shortcut: favicon,
+  },
   openGraph: {
     title,
     description,
@@ -38,7 +41,7 @@ export const metadata: Metadata = {
   twitter: socialImage
     ? {
         card: "summary_large_image",
-        images: [socialImage],
+        images: socialImage,
       }
     : undefined,
 }
@@ -49,7 +52,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   const language = sanitizeHtmlAttribute(makeSiteSettings.language) || "en"
-  const addBypassLinks = makeSiteSettings.accessibility?.addBypassLinks === true
+  const addBypassLinks = makeSiteSettings.accessibility?.addBypassLinks !== false
   const customScripts = makeSiteSettings.customScripts
 
   return (
@@ -61,8 +64,8 @@ export default function RootLayout({
       <body className="min-h-screen bg-white text-zinc-950 antialiased">
         <BodyCustomCode html={customScripts?.bodyStart} />
         {addBypassLinks && (
-          <a className="figma-bypass-link" href="#root">
-            Skip to content
+          <a className="figma-bypass-link" href="#main-content">
+            Skip to main content
           </a>
         )}
         <div id="root" tabIndex={-1}>

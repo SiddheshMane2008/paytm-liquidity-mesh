@@ -1,10 +1,14 @@
 {
-  "description": "Helps NRIs and Indian businesses move money across the UAE–India corridor, compare costs, net local payments, and access export invoice funding.",
+  "title": "Paytm Liquidity Mesh — Simulated Cross-Border Netting",
+  "description": "Zero-SWIFT simulated local corridor netting across UAE, Singapore, Saudi Arabia, and Indonesia with NRI-backed SMB export invoice credit.",
   "robots": {
     "index": false
   },
+  "icons": {
+    "icon": "/favicon.svg"
+  },
   "accessibility": {
-    "addBypassLinks": false,
+    "addBypassLinks": true,
     "ignoreReducedMotion": false
   }
 }

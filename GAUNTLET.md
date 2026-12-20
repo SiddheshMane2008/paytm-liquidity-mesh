@@ -49,9 +49,9 @@
 | `L-19` | P3 | R1 | `INR_TO_FOREIGN` rounding/fee-currency mismatch between `GET /api/v1/fx/quote` and `POST /api/v1/shields` (1–35 minor-unit drift) + missing `fromCurrency`/`toCurrency`/`feeCurrency` on `GET /shields/[ref]` | `frontend/tests/p3.test.ts` (`INR_TO_FOREIGN` `/fx/quote` === `/shields` === settled across all 4 corridors) | CLOSED |
 | `L-20` | P3 | R1 | `GET /api/v1/shields/[ref]` returns `peg.usdRate: ""` for floating `SGD`/`IDR`; `peg.usdRate` type drift (`string` vs `number \| null`) across `/fx/rates` and `/corridors` | `frontend/tests/p3.test.ts` (`GET /shields/[ref]` returns populated `peg.usdRate` string consistently) | CLOSED |
 | `L-21` | P3 | R1 | `readLatestSnapshotFromDb` uses `limit: 1` (single corrupt row drops stale fallback); `getFxHistory` unsafely sorts `NaN` timestamps & derives `latestHydrated` from raw last row | `frontend/tests/p3.test.ts` (corrupt latest `fx-snapshots` row falls back to prior valid snapshot) | CLOSED |
-| `L-22` | P4 | R1 | Broken `Retry` button on `#demo` `simError` (`App.tsx:284-319,785-796` calls `refreshCorridors()` instead of re-fetching quote/benchmark) | `frontend/tests/p4-browser.mjs` (intercept `/api/v1/fx/quote` `500` -> click `Retry` -> recovers on `200`) | OPEN |
-| `L-23` | P4 | R1 | Swallowed Convert quote error in `Wallet.tsx:169-172` + incomplete route-interception tests across primary screens (`#home`, `#demo`, `#send`, `#wallet`, `#savings`, `#jury`, `0`-snapshot chart) | `frontend/tests/p4-browser.mjs` (interception checks for loading/error+retry/empty across all primary screens) | OPEN |
-| `L-24` | P4 | R1 | WCAG AA contrast fail on `.steps li.passed span` (`product.css:328-332`, `#fff` on `#007fbc` = `4.41:1` < `4.5:1`) | `frontend/tests/p4-browser.mjs` (computed contrast assertion >= `4.5:1` on step badges) | OPEN |
+| `L-22` | P4 | R1 | Broken `Retry` button on `#demo` `simError` (`App.tsx:284-319,785-796` calls `refreshCorridors()` instead of re-fetching quote/benchmark) | `frontend/tests/p4-browser.mjs` (intercept `/api/v1/fx/quote` `500` -> click `Retry` -> recovers on `200`) | FIXED (awaiting R2 closeout) |
+| `L-23` | P4 | R1 | Swallowed Convert quote error in `Wallet.tsx:169-172` + incomplete route-interception tests across primary screens (`#home`, `#demo`, `#send`, `#wallet`, `#savings`, `#jury`, `0`-snapshot chart) | `frontend/tests/p4-browser.mjs` (interception checks for loading/error+retry/empty across all primary screens) | FIXED (p4-browser.mjs:636 hash-nav pending) |
+| `L-24` | P4 | R1 | WCAG AA contrast fail on `.steps li.passed span` (`product.css:328-332`, `#fff` on `#007fbc` = `4.41:1` < `4.5:1`) | `frontend/tests/p4-browser.mjs` (computed contrast assertion >= `4.5:1` on step badges) | FIXED (`6.12:1` verified; awaiting R2 closeout) |
 
 ## Round Scores & Gate Log
 
@@ -65,6 +65,7 @@
 | P3 | R1 | `verify-rubric`, `typecheck`, `test:p3`, `test:p2` PASS | `vs-ref` (`pro`): P3-1:5, P3-2:3, P3-3:3, P3-4:3, P3-5:4*, P3-6:3, P3-7:3 | `P3_VS_REF: REVISE` (`BELOW_BAR`) | Logged `L-18`..`L-21` (incl. CRITICAL `efira` `withWriteLock` deadlock); returning to P3 Builder for R2 |
 | P3 | R2 | ALL verify gates (`test:p3`, `test:p2`, `reconcile`, `typecheck`) PASS | Blind Critic (`pro`): `5,4,4,4,4,5,4` (`API scope`), `TIES_OR_BEATS` | **`P3: PASS`** | `L-18`..`L-21` CLOSED; UI panels handed to P4; Tag: `before-p4` |
 | P4 | R1 | `verify-rubric`, `typecheck`, `test:p4` PASS (`1.77s`, `4` clicks) | Blind Critic (`pro`, code + 10 PNGs): `4,3,3,4,4,4,3,4`, `BELOW_BAR` | `P4: REVISE` -> Round 2 | Logged `L-22`..`L-24` + screenshot polish fixes |
+| P4 / Wrap-up | R2 | `verify-rubric`, `install`, `typecheck`, `build`, `reconcile`, `ledger`, `wallet`, `test:p2`, `test:p3`, `npm start` + demo login PASS; `test:p4` exited line `636` (hash-nav test bug) | *(skipped — quota wrap-up mode)* | **WRAP-UP (`PARTIAL`)** | Tag: `wrapup`; see `RESUME.md` & `FINAL_REPORT.md` |
 
 ## Key Decisions Index
 

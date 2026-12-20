@@ -13,6 +13,7 @@
     "reconcile": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/reconcile.ts",
     "test:p2": "cross-env NODE_OPTIONS=--no-deprecation tsx tests/p2.test.ts",
     "test:p3": "cross-env NODE_OPTIONS=--no-deprecation tsx tests/p3.test.ts",
+    "test:p4": "cross-env NODE_OPTIONS=--no-deprecation node tests/p4-browser.mjs",
     "format": "oxfmt",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",

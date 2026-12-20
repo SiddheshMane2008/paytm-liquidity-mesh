@@ -130,12 +130,11 @@
   position: relative;
 }
 .mesh .field small {
-  position: absolute;
-  top: 23px;
-  right: 8px;
-  font-size: 11px;
-  background: white;
-  padding: 0 4px;
+  position: static;
+  font-size: 12px;
+  background: transparent;
+  padding: 0;
+  margin-top: 6px;
 }
 .mesh .stats strong,
 .mesh .pool div {

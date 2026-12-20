@@ -216,7 +216,7 @@ small {
   width: 100%;
   height: clamp(49px, 6vh, 60px);
   margin-top: var(--space);
-  background: #007fc4;
+  background: #00679e;
   color: white;
   font-size: 16px;
   gap: 12px;
@@ -228,8 +228,9 @@ small {
   color: white;
 }
 .mesh .run:disabled {
-  opacity: 0.64;
-  cursor: default;
+  background: #52657d;
+  color: white;
+  cursor: not-allowed;
 }
 .network {
   color: white;
@@ -252,7 +253,7 @@ small {
 .mesh .info {
   padding: 3px;
   margin: -3px;
-  color: #6e859f;
+  color: #49607a;
 }
 .mesh .info:hover {
   color: #009add;

@@ -1,102 +1,262 @@
 import { useEffect, useState } from 'react'
+import { Pause, Play, RefreshCw, RotateCcw } from 'lucide-react'
 import City from './City'
-import { calculate, type Corridor } from './corridors'
-import { parse, rupees } from './amounts'
-import { cash, demoUser } from './demo'
-import { operations, resetDemoData } from './ledger'
-export default function Jury({ market: c }: { market: Corridor }) {
-  const [seconds, set] = useState(0),
-    [playing, play] = useState(true)
-  const [story] = useState(() => {
-    const profile = demoUser('NRI', 0),
-      amount = parse(c.amounts[0]),
-      q = calculate(amount, 0, c),
-      ops = operations(resetDemoData([c]), c)
-    ops.createOrder(c.currency, amount)
-    ops.createOrder('INR', q.transfer)
-    const match = ops.runFifoMatch()[0],
-      invoice = ops.createInvoice(q.transfer)
-    ops.generateEFIRA(invoice.id)
-    return [
-      [
-        'Demo wallet',
-        cash(c.currency, amount * 2),
-        `${profile.name} starts with two transfers’ worth of funds in a separate practice wallet.`,
-      ],
-      [
-        'Send money home',
-        rupees(q.transfer),
-        `Send ${cash(c.currency, amount)} to family@demo. The wallet pays an extra ${cash(c.currency, Math.round((amount * c.feeBps) / 10000))} in fees.`,
-      ],
-      [
-        'Match locally',
-        rupees(match.amount),
-        `The oldest compatible orders pair first. ${c.rail} and UPI handle the two local payouts.`,
-      ],
-      [
-        'Fund an invoice',
-        rupees(invoice.net),
-        `An exporter receives funds after a ${rupees(invoice.fee)} fee. A simulated e-FIRA records the payment.`,
-      ],
-      [
-        'Protect the pools',
-        rupees(ops.getBuffer()),
-        'The treasury buffer covers gaps when one side has more waiting payments. Partial orders keep their place.',
-      ],
-      [
-        'Annual savings',
-        rupees(q.swift * 12),
-        'Compared with SWIFT at 4.20%, assuming one equal transfer each month and unchanged rates.',
-      ],
-    ]
-  })
+import {
+  isAbortError,
+  meshApi,
+  toFriendlyError,
+  type BenchmarkResponse,
+  type CorridorDTO,
+  type FxMeta,
+  type FxQuoteResponse,
+  type PoolDTO,
+} from './api'
+import {
+  computeFeeBigInt,
+  formatBpsPercent,
+  formatMoneyExact,
+  parseMinorBigInt,
+} from './amounts'
+import { FxRateStrip } from './FxWidgets'
+
+export default function Jury({
+  market: c,
+  fx,
+  onRefreshFx,
+}: {
+  market: CorridorDTO
+  fx: FxMeta | null
+  onRefreshFx: () => void
+}) {
+  const [seconds, setSeconds] = useState(0)
+  const [playing, setPlaying] = useState(true)
+  const [bench, setBench] = useState<BenchmarkResponse | null>(null)
+  const [quote, setQuote] = useState<FxQuoteResponse | null>(null)
+  const [pool, setPool] = useState<PoolDTO | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  // Read-only live API story fetch (NEVER mutates user wallet or ledger!).
   useEffect(() => {
-    if (!playing) return
-    const start = performance.now() - seconds * 1000
+    const controller = new AbortController()
+    let active = true
+    setLoading(true)
+    setError('')
+    const sampleMinor = parseMinorBigInt(c.exampleForeign, c.currency)
+
+    Promise.all([
+      meshApi.benchmark(50_000_000n, controller.signal), // ₹5,00,000 benchmark
+      meshApi.fx.quote(
+        {
+          corridor: c.currency,
+          direction: 'FOREIGN_TO_INR',
+          amountMinor: sampleMinor > 0n ? sampleMinor : 2_000_000n,
+        },
+        controller.signal,
+      ),
+      meshApi.pools({ corridor: c.currency, spikeMultiplier: 2 }, controller.signal),
+    ])
+      .then(([b, q, p]) => {
+        if (!active) return
+        setBench(b)
+        setQuote(q)
+        setPool(p.pools[0] ?? null)
+      })
+      .catch((err) => {
+        if (!active || isAbortError(err)) return
+        setError(toFriendlyError(err, 'Could not load live data for the Jury Demo.'))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [c.currency, c.exampleForeign, attempt])
+
+  useEffect(() => {
+    if (!playing || loading || error) return
+    const startedAt = performance.now() - seconds * 1000
     const timer = setInterval(() => {
-      const n = Math.min(60, Math.floor((performance.now() - start) / 1000))
-      set(n)
-      if (n === 60) play(false)
-    }, 100)
+      const next = Math.min(60, Math.floor((performance.now() - startedAt) / 1000))
+      setSeconds(next)
+      if (next === 60) setPlaying(false)
+    }, 200)
     return () => clearInterval(timer)
-  }, [playing])
-  const i = Math.min(5, Math.floor(seconds / 10)),
-    [title, value, detail] = story[i]
+  }, [playing, loading, error])
+
+  const invoiceSample = computeFeeBigInt(50_000_000n, 150n)
+  const scenes = [
+    {
+      title: 'Live FX corridor',
+      value: quote ? `1 ${c.currency} = ₹${quote.appliedRate}` : `1 ${c.currency} = ₹${c.indicativeInrRate}`,
+      detail: `${c.name} ↔ India via ${c.rail} + UPI (${c.phase}). ${c.peg.type === 'fixed' ? `Fixed USD peg ${c.peg.usdRate}.` : 'Floating rate bridged live via USD.'} Read-only preview — your wallet is untouched.`,
+    },
+    {
+      title: 'Zero-SWIFT send quote',
+      value: quote ? formatMoneyExact(quote.netOutputMinor, 'INR') : '—',
+      detail: quote
+        ? `Sending ${formatMoneyExact(quote.inputAmountMinor, c.currency)} at ${formatBpsPercent(quote.nettingFeeBps)} netting fee (${formatMoneyExact(quote.settlementFeeMinor, 'INR')}) with 0.0% hidden FX markup.`
+        : 'Calculating live indicative quote…',
+    },
+    {
+      title: 'Local FIFO netting',
+      value: pool ? formatMoneyExact(pool.indiaPoolMinor, 'INR') : '—',
+      detail: `Oldest compatible orders match first across local pools (${c.rail} + UPI). Partial fills retain FIFO priority.`,
+    },
+    {
+      title: 'Export invoice credit',
+      value: formatMoneyExact(invoiceSample.netMinor, 'INR'),
+      detail: `On a ₹5,00,000 invoice, the SMB receives net funds after a ${formatMoneyExact(invoiceSample.feeMinor, 'INR')} (1.50%) fee + simulated e-FIRA PDF.`,
+    },
+    {
+      title: 'Treasury buffer protection',
+      value: pool ? formatMoneyExact(pool.treasuryBufferMinor, 'INR') : '—',
+      detail: `Covers directional payday gaps. Server stress preview (2×): ${pool?.paydaySpikePreview.coveragePercent ?? 100}% covered.`,
+    },
+    {
+      title: 'Exact ₹5L benchmark savings',
+      value: bench ? formatMoneyExact(bench.savedVsSwiftMinor, 'INR') : '—',
+      detail: bench
+        ? `On ₹5,00,000: Mesh ${formatMoneyExact(bench.meshFeeMinor, 'INR')} vs SWIFT ${formatMoneyExact(bench.swiftFeeMinor, 'INR')} (save ${formatMoneyExact(bench.savedVsSwiftMinor, 'INR')}) and Legacy ${formatMoneyExact(bench.legacyFeeMinor, 'INR')} (save ${formatMoneyExact(bench.savedVsLegacyMinor, 'INR')}).`
+        : 'Fetching canonical benchmark…',
+    },
+  ]
+
+  const sceneIdx = Math.min(5, Math.floor(seconds / 10))
+  const current = scenes[sceneIdx]
+
   return (
-    <main className="desk">
+    <main id="main-content" tabIndex={-1} className="desk">
       <div className="titleRow">
-        <h1>Jury demo</h1>
-        <span>Simulated · {seconds} / 60 seconds</span>
-      </div>
-      <section className="card midnight text-center receipt">
-        <span className="eyebrow">
-          {i + 1} / 6 · {title}
-        </span>
-        <h1>{value}</h1>
-        <p className="min-h-14 max-w-xl mx-auto">{detail}</p>
-        <div className="relative h-40">
-          <City />
+        <div>
+          <h1>60-second jury demo</h1>
+          <p className="muted">
+            Read-only live narrative · Powered by real server FX, pool &amp; benchmark APIs · Simulated
+          </p>
         </div>
-        <progress
-          className="w-full accent-cyan-400"
-          value={seconds}
-          max={60}
-          aria-label="Playback"
+        <span className="eyebrow" role="timer">
+          Simulated · {seconds} / 60 seconds
+        </span>
+      </div>
+
+      <div className="mb-4">
+        <FxRateStrip
+          corridor={c.currency}
+          rate={c.indicativeInrRate}
+          peg={c.peg}
+          fx={fx}
+          onRetry={onRefreshFx}
+          compact
         />
-      </section>
-      <div className="flex justify-center gap-4 mt-5">
+      </div>
+
+      {error ? (
+        <section className="card" role="alert">
+          <p>{error}</p>
+          <button type="button" className="cta mt-3" onClick={() => setAttempt((n) => n + 1)}>
+            <RefreshCw size={15} aria-hidden="true" />
+            Retry
+          </button>
+        </section>
+      ) : (
+        <section className="card midnight receipt text-center">
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            Scene {sceneIdx + 1} of 6: {current.title}. {current.value}
+          </span>
+          <span className="eyebrow justify-center">
+            {sceneIdx + 1} / 6 · {current.title}
+          </span>
+          <h1>{loading ? 'Loading live data…' : current.value}</h1>
+          <p className="mx-auto min-h-14 max-w-2xl text-sky-100">{current.detail}</p>
+          <div className="relative h-36">
+            <City />
+          </div>
+          <progress
+            className="w-full accent-cyan-400"
+            value={seconds}
+            max={60}
+            aria-label="Jury demo playback progress"
+          />
+          <p className="mt-4 text-sm italic text-cyan-200">
+            “Don’t just move money across borders — net the corridor.”
+          </p>
+        </section>
+      )}
+
+      <div className="mt-5 flex flex-wrap justify-center gap-3">
         <button
+          type="button"
           className="cta"
+          disabled={loading || Boolean(error)}
           onClick={() => {
-            if (seconds === 60) set(0)
-            play(!playing)
+            if (seconds === 60) {
+              setSeconds(0)
+              setPlaying(true)
+            } else {
+              setPlaying((p) => !p)
+            }
           }}
         >
-          {seconds === 60 ? 'Replay' : playing ? 'Pause' : 'Resume'}
+          {seconds === 60 ? (
+            <>
+              <RotateCcw size={16} aria-hidden="true" /> Replay
+            </>
+          ) : playing ? (
+            <>
+              <Pause size={16} aria-hidden="true" /> Pause
+            </>
+          ) : (
+            <>
+              <Play size={16} aria-hidden="true" /> Resume
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          className="outlineBtn"
+          onClick={() => {
+            setSeconds(0)
+            setPlaying(true)
+          }}
+        >
+          <RotateCcw size={16} aria-hidden="true" />
+          Restart 0s
         </button>
         <a className="outlineBtn" href="#home">
-          Stop & return home
+          Stop &amp; return home
         </a>
+      </div>
+
+      <div className="columns mt-6">
+        <section className="card">
+          <h2>Paytm FY26 Moat</h2>
+          <p className="muted">Source: Paytm FY26 Annual Report &amp; Q2 FY27 Earnings Release</p>
+          <div className="moatGrid">
+            <div className="moatStat"><strong>4.5 Cr+</strong><span>MSME merchants</span></div>
+            <div className="moatStat"><strong>1.64 Cr</strong><span>Soundbox devices</span></div>
+            <div className="moatStat"><strong>₹8,437 Cr</strong><span>FY26 revenue</span></div>
+            <div className="moatStat"><strong>₹552 Cr</strong><span>PAT</span></div>
+            <div className="moatStat"><strong>₹7.1L Cr</strong><span>Qtr GMV</span></div>
+          </div>
+        </section>
+        <section className="card">
+          <h2>Slide 10 — Risks we manage</h2>
+          <div className="riskList">
+            <div className="riskItem">
+              <strong>Corridor imbalance:</strong> Payday spikes handled by treasury buffer reserves.
+            </div>
+            <div className="riskItem">
+              <strong>Regulatory hurdles:</strong> RBI PA-CB authorization and UAE licenses.
+            </div>
+            <div className="riskItem">
+              <strong>Credit default risk:</strong> Export buyer delays impact NRI invoice yield.
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   )
